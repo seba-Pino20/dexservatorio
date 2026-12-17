@@ -1,0 +1,21 @@
+# servicio de usuario de systemd que abre chromium en modo quiosco con la interfaz de dexservatorio
+# es una plantilla, la marca RAIZ entre dos guiones bajos dobles se reemplaza por la carpeta del programa al instalarlo con
+# scripts/linux/instalar_servicio.sh
+# arranca con la sesion grafica, por eso el equipo debe iniciar sesion solo con el usuario del quiosco
+
+[Unit]
+Description=Dexservatorio, Chromium en modo quiosco
+PartOf=graphical-session.target
+After=graphical-session.target dexservatorio.service
+
+[Service]
+Type=simple
+WorkingDirectory=__RAIZ__
+# el lanzador espera a que el servidor responda y vuelve a abrir el navegador si se cierra
+ExecStart="__RAIZ__/.venv/bin/python" -m scripts.navegador_quiosco
+EnvironmentFile=-%h/.config/dexservatorio/entorno
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

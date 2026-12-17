@@ -1,0 +1,68 @@
+// logica pura del formulario de las fichas, sin react, el servidor vuelve a validar todo al guardar
+
+// los textos editables, en el orden en que salen en la ficha, con su nombre para el personal
+export const FIELDS = [
+  { key: 'nombre_comun', label: 'Nombre común', multiline: false },
+  { key: 'nombre_cientifico', label: 'Nombre científico', multiline: false },
+  { key: 'familia', label: 'Familia', multiline: false },
+  { key: 'estado_conservacion', label: 'Estado de conservación', multiline: false },
+  { key: 'alimentacion', label: 'Alimentación', multiline: false },
+  { key: 'habitat', label: 'Hábitat', multiline: true },
+  { key: 'descripcion', label: 'Descripción', multiline: true },
+]
+
+const CONTROL_CHARS = /\p{C}/u
+
+// solo los textos editables de una especie, para el formulario y para enviar
+export function editableTexts(species) {
+  return Object.fromEntries(FIELDS.map(({ key }) => [key, String(species?.[key] ?? '')]))
+}
+
+// un mensaje por campo con problema, igual a las reglas del servidor
+export function validateTexts(texts, limits) {
+  const errors = {}
+  for (const { key } of FIELDS) {
+    const value = String(texts[key] ?? '').trim()
+    const limit = limits[key]
+    if (!value) {
+      errors[key] = 'No puede quedar vacío.'
+    } else if (CONTROL_CHARS.test(value)) {
+      errors[key] = 'No use saltos de línea ni tabulaciones.'
+    } else if (limit && value.length > limit) {
+      errors[key] = `Tiene ${value.length} caracteres y el máximo es ${limit}.`
+    }
+  }
+  return errors
+}
+
+export function hasChanges(texts, saved) {
+  return FIELDS.some(({ key }) => String(texts[key] ?? '').trim() !== String(saved[key] ?? '').trim())
+}
+
+// lo que se envia al servidor, sin espacios sobrantes
+export function cleanTexts(texts) {
+  return Object.fromEntries(FIELDS.map(({ key }) => [key, String(texts[key] ?? '').trim()]))
+}
+
+// mensaje para el personal segun la respuesta del servidor al guardar
+export function saveMessage(status, body) {
+  if (status === 200) {
+    return body.semilla === 'ok'
+      ? { kind: 'ok', text: 'Guardado. La ficha del tótem lo muestra en unos segundos.' }
+      : { kind: 'aviso', text: `Guardado en la base. ${body.semilla}` }
+  }
+  if (status === 403) {
+    return { kind: 'error', text: 'Este panel solo se puede usar desde el equipo del tótem.' }
+  }
+  if (status === 422) {
+    return { kind: 'error', text: 'Revise los campos marcados.' }
+  }
+  const detail = body?.errores?._
+  return { kind: 'error', text: detail || 'No se pudo guardar. Intente de nuevo en un momento.' }
+}
+
+// errores que se muestran, los de la pagina y los que devolvio el servidor, un error vacio del servidor no tapa al otro
+export function fieldErrors(texts, limits, serverErrors = {}) {
+  const fromServer = Object.fromEntries(Object.entries(serverErrors).filter(([, text]) => Boolean(text)))
+  return { ...validateTexts(texts, limits), ...fromServer }
+}

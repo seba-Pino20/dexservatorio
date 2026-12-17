@@ -1,0 +1,18 @@
+# Saltos de línea fijos (LF) para evitar avisos y diferencias en Windows
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# los scripts de linux van con lf, con crlf bash no los ejecuta
+*.sh text eol=lf
+
+# Archivos binarios
+*.pt binary
+*.db binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.mp4 binary
+*.avi binary
+*.mov binary
+*.mkv binary
+*.ttf binary

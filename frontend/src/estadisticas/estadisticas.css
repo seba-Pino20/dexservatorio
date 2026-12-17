@@ -1,0 +1,209 @@
+/* pagina de estadisticas, mismos colores y letra que la ficha del totem, en letra grande para la pantalla */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  background-color: #0b1215;
+  color: #ffffff;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 18px;
+}
+
+.stats {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 2rem 2.5rem 3rem;
+}
+
+.stats-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.75rem;
+}
+
+h1 {
+  font-size: 2.1rem;
+  color: #8ee8ff;
+}
+
+h2 {
+  font-size: 1.35rem;
+  color: #8ee8ff;
+  margin-bottom: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.8rem;
+}
+
+button,
+.button {
+  display: inline-block;
+  padding: 0.65rem 1.3rem;
+  background-color: #132832;
+  color: #ffffff;
+  border: 2px solid #8ee8ff;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button:focus-visible,
+.button:focus-visible {
+  outline: 3px solid #ffeb3b;
+  outline-offset: 2px;
+}
+
+.notice {
+  margin-bottom: 1.5rem;
+  padding: 0.9rem 1.2rem;
+  border: 2px solid #ffd54f;
+  border-radius: 0.5rem;
+  background-color: rgba(13, 24, 30, 0.95);
+  font-weight: 600;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.card {
+  padding: 1.1rem 1.3rem;
+  background-color: rgba(13, 24, 30, 0.95);
+  border: 2px solid #3c5a67;
+  border-radius: 0.75rem;
+}
+
+.card-label {
+  color: #d8e6ed;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.card-value {
+  margin-top: 0.4rem;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: #ffeb3b;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  font-size: 1.5rem;
+  color: #d8e6ed;
+  background-color: rgba(13, 24, 30, 0.95);
+  border: 2px dashed #3c5a67;
+  border-radius: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.charts {
+  display: grid;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.chart {
+  padding: 1.1rem 1.3rem 0.8rem;
+  background-color: rgba(13, 24, 30, 0.95);
+  border: 2px solid #3c5a67;
+  border-radius: 0.75rem;
+}
+
+.chart figcaption {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #8ee8ff;
+  margin-bottom: 0.6rem;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart text {
+  fill: #d8e6ed;
+  font-size: 15px;
+}
+
+.chart .row-label {
+  font-size: 19px;
+  fill: #ffffff;
+}
+
+.chart .row-value {
+  font-size: 18px;
+  font-weight: 700;
+  fill: #ffeb3b;
+}
+
+.grid line {
+  stroke: #3c5a67;
+  stroke-width: 1;
+}
+
+.bar {
+  fill: #8ee8ff;
+}
+
+/* un dia o una hora sin avistamientos queda como una marca baja, no como un hueco */
+.bar-zero {
+  fill: #3c5a67;
+}
+
+.recent {
+  margin-bottom: 1.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: rgba(13, 24, 30, 0.95);
+  border: 2px solid #3c5a67;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+th,
+td {
+  padding: 0.6rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid #22343c;
+}
+
+th {
+  color: #8ee8ff;
+  background-color: #132832;
+}
+
+tbody tr:nth-child(even) {
+  background-color: #10202a;
+}
+
+.stats-footer {
+  color: #d8e6ed;
+  font-size: 0.95rem;
+}

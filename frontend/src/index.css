@@ -1,0 +1,533 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #0b1215;
+  color: #ffffff;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  cursor: none;
+  user-select: none;
+}
+
+/* dos paneles, el video a la izquierda y la ficha fija a la derecha, la ficha ya no tapa el video
+   el panel mide cerca del 27% del ancho, unos 520 px en 1920x1080 y unos 370 px en 1366x768, el video usa el resto */
+.screen {
+  --panel-width: clamp(20rem, 27vw, 34rem);
+  /* margen alrededor de la pantalla y espacio entre los dos paneles, crecen con la altura como la letra */
+  --screen-margin: clamp(0.5rem, 1.6vh, 1.5rem);
+  --panel-gap: clamp(1.25rem, 3vh, 2.5rem);
+  /* linea que separa los paneles, al menos 3 px, 4 px en 1080p */
+  --separator-width: max(3px, 0.37vh);
+  --accent: #8ee8ff;
+  --card-border: 2px solid #6f97a6;
+  --card-radius: 0.5rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--panel-width);
+  gap: var(--panel-gap);
+  padding: var(--screen-margin);
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #0b1215;
+}
+
+/* la linea del medio, en el centro del espacio entre el video y la ficha, con el celeste de los bordes de la ficha */
+.screen::after {
+  content: '';
+  position: absolute;
+  top: var(--screen-margin);
+  bottom: var(--screen-margin);
+  right: calc(var(--screen-margin) + var(--panel-width) + var(--panel-gap) / 2 - var(--separator-width) / 2);
+  width: var(--separator-width);
+  border-radius: var(--separator-width);
+  background-color: var(--accent);
+  pointer-events: none;
+}
+
+/* tarjeta del video, con fondo negro propio, asi las franjas de arriba y abajo se ven como parte del video */
+.video-area {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #000000;
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+}
+
+/* contain y no cover, el video se ve completo, con franjas arriba y abajo, y no se recortan las aves de los bordes */
+.video-layer {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.box-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* cuadros por segundo del detector, arriba a la derecha, en la franja negra del video en 1080p y 768p
+   va por debajo de los recuadros y no recibe clics, asi no tapa ni mueve nada */
+.fps-counter {
+  position: absolute;
+  top: clamp(0.4rem, 1.2vh, 1rem);
+  right: clamp(0.4rem, 1.2vh, 1rem);
+  z-index: 4;
+  pointer-events: none;
+  padding: 0.2em 0.6em;
+  background-color: rgba(13, 24, 30, 0.72);
+  color: #ffffff;
+  border-radius: 0.4rem;
+  font-size: clamp(1.1rem, 2.6vh, 1.8rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.connection-notice {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  z-index: 20;
+  padding: 0.65rem 1.1rem;
+  background-color: rgba(13, 24, 30, 0.94);
+  color: #ffffff;
+  border: 2px solid #ffd54f;
+  border-radius: 0.5rem;
+  font-size: clamp(1.15rem, 2.4vh, 1.6rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* tarjeta de la ficha, siempre visible, adentro va la ficha del ave o el mensaje de cuando no hay aves */
+.side-panel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #0d181e;
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+}
+
+.bird-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1rem, 2.5vh, 2rem);
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.bird-panel.is-visible {
+  opacity: 1;
+}
+
+.bird-panel.is-hidden {
+  opacity: 0;
+}
+
+.panel-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 2vh, 1.5rem);
+  padding: clamp(1rem, 3vh, 2.5rem);
+  text-align: center;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+/* el mensaje aparece cuando la ficha ya termino de irse, asi los dos textos nunca se ven encima, y se va de inmediato */
+.panel-empty.is-visible {
+  opacity: 1;
+  transition-delay: 300ms;
+}
+
+.panel-empty.is-hidden {
+  opacity: 0;
+  transition-duration: 0ms;
+}
+
+.panel-empty-title {
+  color: #ffffff;
+  font-size: clamp(1.8rem, 5vh, 3.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.panel-empty-text {
+  color: #d8e6ed;
+  font-size: clamp(1.1rem, 2.6vh, 1.8rem);
+  line-height: 1.35;
+}
+
+.bird-card {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 1.5vh, 1.2rem);
+  height: 100%;
+  overflow: hidden;
+}
+
+.thumbnail-frame {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: clamp(5rem, 14vh, 12rem);
+  max-height: 30vh;
+  background-color: #141e23;
+  border: 1px solid #3c5a67;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bird-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.thumbnail-placeholder {
+  color: #d8e6ed;
+  font-size: clamp(1rem, 2.2vh, 1.5rem);
+  font-weight: 600;
+}
+
+.species-header {
+  border-bottom: 2px solid #2d4956;
+  padding-bottom: 0.65rem;
+}
+
+/* 5vh y no 6vh, con la ficha mas angosta un nombre de 3 palabras cabe en 2 lineas en 1366x768 */
+.common-name {
+  color: #ffffff;
+  font-size: clamp(2rem, 5vh, 4.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.scientific-name {
+  color: #d8e6ed;
+  font-size: clamp(1.1rem, 2.8vh, 2rem);
+  font-style: italic;
+  margin-top: 0.25rem;
+}
+
+.species-details {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.35rem, 1.1vh, 0.9rem);
+}
+
+.detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.detail-row dt {
+  color: #8ee8ff;
+  font-size: clamp(0.85rem, 1.9vh, 1.3rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.detail-row dd {
+  color: #ffffff;
+  font-size: clamp(1rem, 2.5vh, 1.7rem);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* todo lo de la tarjeta mantiene su tamano, si la pantalla es muy baja, solo la descripcion se achica
+   y tiene su propio desplazamiento, asi nunca queda cortada sin poder verse completa */
+.bird-card > * {
+  flex-shrink: 0;
+}
+
+/* la miniatura solo usa el alto que sobra, asi el nombre, los datos y la descripcion se leen completos */
+.bird-card > .thumbnail-frame {
+  flex: 1 1 0;
+  min-height: clamp(4rem, 10vh, 10rem);
+}
+
+.bird-card > .species-description {
+  flex-shrink: 1;
+  min-height: 4.5rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3c5a67 transparent;
+}
+
+.species-description {
+  margin-top: auto;
+  background-color: #13252e;
+  border: 1px solid #3c5a67;
+  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+}
+
+.species-description h2 {
+  color: #8ee8ff;
+  font-size: clamp(0.85rem, 1.9vh, 1.3rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.3rem;
+}
+
+.species-description p {
+  color: #ffffff;
+  font-size: clamp(1rem, 2.3vh, 1.6rem);
+  line-height: 1.4;
+}
+
+/* telefono horizontal, por ejemplo 844x390, en modo red, sin miniatura y con los datos en dos columnas */
+@media (max-height: 520px) {
+  .thumbnail-frame {
+    display: none;
+  }
+
+  .species-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3rem 0.6rem;
+  }
+
+  .species-description {
+    pointer-events: auto;
+  }
+}
+
+/* telefono vertical, por ejemplo 390x844, el video arriba y la ficha abajo, a todo lo ancho */
+@media (max-width: 700px) and (orientation: portrait) {
+  .screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40vh minmax(0, 1fr);
+  }
+
+  /* en vertical los paneles van uno sobre otro, la linea del medio no aplica */
+  .screen::after {
+    display: none;
+  }
+
+  .thumbnail-frame {
+    flex: 0 0 4.5rem;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .species-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem 0.7rem;
+  }
+
+  .species-description {
+    pointer-events: auto;
+  }
+}
+
+/* entrada de la ficha, el marco aparece con un barrido de arriba hacia abajo, la foto con un fundido y los textos se
+   escriben letra por letra con un cursor de bloque, los tiempos vienen de escritura.js y ficha.js como variables */
+@keyframes sweep-in {
+  from {
+    clip-path: inset(0 -4rem 100% -4rem);
+  }
+
+  to {
+    clip-path: inset(-4rem -4rem -4rem -4rem);
+  }
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* con degradado lineal y no con un salto, asi, aunque el navegador redondee el final de una animacion de 1 ms
+   la letra queda visible igual, con un salto, un progreso de 0,99999 la dejaba invisible para siempre */
+@keyframes tw-show {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tw-cursor-on {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tw-cursor-blink {
+  0%,
+  49.99% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes tw-cursor-off {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* mientras espera el trazo viajero, la ficha ya esta armada pero no se ve */
+.bird-panel.is-held {
+  opacity: 0;
+  transition: none;
+}
+
+.bird-panel.is-visible:not(.is-held) {
+  animation: sweep-in var(--sweep-ms, 400ms) cubic-bezier(0.3, 0.6, 0.3, 1) both;
+}
+
+.bird-panel.is-visible:not(.is-held) .thumbnail-frame {
+  animation: photo-in var(--photo-fade-ms, 400ms) ease-out both;
+}
+
+/* las letras ocupan su lugar desde el inicio pero invisibles, asi la ficha no cambia de alto al escribirse */
+.tw-word {
+  white-space: nowrap;
+}
+
+.tw-char {
+  position: relative;
+  opacity: 0;
+}
+
+.bird-panel.is-visible:not(.is-held) .tw-char {
+  animation: tw-show 1ms linear both;
+  animation-delay: calc(var(--start, 0ms) + var(--i, 0) * var(--ms, 25ms));
+}
+
+/* cursor de bloque, va pegado a la letra que se acaba de escribir, en la ultima letra de cada texto sigue un rato */
+.tw-char::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 0.08em;
+  width: 0.55em;
+  height: 1.05em;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bird-panel.is-visible:not(.is-held) .tw-char::after {
+  animation: tw-cursor-on var(--ms, 25ms) steps(1, end);
+  animation-delay: calc(var(--start, 0ms) + var(--i, 0) * var(--ms, 25ms));
+}
+
+.bird-panel.is-visible:not(.is-held) .tw-char.tw-last::after {
+  animation:
+    tw-cursor-blink var(--blink-ms, 530ms) steps(1, end) infinite,
+    tw-cursor-off 1ms linear forwards;
+  animation-delay:
+    calc(var(--start, 0ms) + var(--i, 0) * var(--ms, 25ms)),
+    calc(var(--start, 0ms) + var(--i, 0) * var(--ms, 25ms) + var(--hold, 60ms));
+}
+
+/* red de seguridad, al terminar el tiempo de escritura, o si algo la interrumpe, el texto queda completo, y al terminar
+   el cursor se quita, si la ficha se esta yendo, tambien se ve completa mientras se desvanece */
+.bird-panel.is-visible.is-typed:not(.is-held) .tw-char {
+  animation: none;
+  opacity: 1;
+}
+
+.bird-panel.is-visible.is-calm:not(.is-held) .tw-char::after,
+.bird-panel.is-hidden .tw-char::after {
+  animation: none;
+  display: none;
+}
+
+.bird-panel.is-hidden .tw-char {
+  opacity: 1;
+}
+
+/* solo para lectores de pantalla, el texto completo, sin las letras a medias */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* si el sistema pide menos movimiento, la ficha aparece completa, sin barrido ni escritura */
+@media (prefers-reduced-motion: reduce) {
+  .bird-panel.is-visible:not(.is-held),
+  .bird-panel.is-visible:not(.is-held) .thumbnail-frame,
+  .bird-panel.is-visible:not(.is-held) .tw-char,
+  .bird-panel.is-visible:not(.is-held) .tw-char::after {
+    animation: none;
+  }
+
+  .tw-char {
+    opacity: 1;
+  }
+
+  .tw-char::after {
+    display: none;
+  }
+
+  .bird-panel {
+    transition: none;
+  }
+}
+/* destello, trazo viajero y destello de llegada de la confirmacion, por encima de la ficha */
+.sequence-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+

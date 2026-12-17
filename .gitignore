@@ -1,0 +1,40 @@
+# Modelo entrenado (pesado, no va a Git)
+*.pt
+models/*
+!models/.gitkeep
+
+# Dataset y videos de prueba
+data/dataset/*
+!data/dataset/.gitkeep
+data/videos/*
+!data/videos/.gitkeep
+# los creditos de los clips y las fotos si se versionan, la licencia exige citar a los autores
+!data/videos/CREDITOS.md
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Ajustes locales de Ultralytics
+data/ajustes_ultralytics/
+
+# Base de datos local
+*.db
+*.db-*
+
+# Entornos y dependencias
+.venv/
+node_modules/
+
+# Archivos generados
+__pycache__/
+.pytest_cache/
+
+# el origen de la camara nunca va al repositorio, aunque la carpeta de datos quede dentro
+origen.bin
+origen.txt
+origen.txt.tmp
+
+# el motor de tensorrt y el onnx intermedio se crean en el jetson y dependen de su gpu
+*.engine
+*.onnx
