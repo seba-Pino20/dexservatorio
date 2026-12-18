@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import TypeText from './TypeText.jsx'
-import { typedTexts, typingPhase, typingPlan, typingStartFor } from './escritura.js'
+import { PHOTO_CAPTION, typedTexts, typingPhase, typingPlan, typingStartFor } from './escritura.js'
+import { FoodIcon, Landscape, NestIcon, ShieldIcon, StarIcon } from './FichaDibujos.jsx'
 import { EMPTY_TEXT, EMPTY_TITLE, animationVariables, nextEntry, prefersReducedMotion } from './ficha.js'
 
 function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
@@ -137,6 +138,7 @@ function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
   return (
     <>
       {/* sin aves el panel no desaparece, asi el video no cambia de tamano, muestra un mensaje tranquilo */}
+      <Landscape />
       <div className={`panel-empty ${isVisible ? 'is-hidden' : 'is-visible'}`} aria-hidden={isVisible}>
         <p className="panel-empty-title">{EMPTY_TITLE}</p>
         <p className="panel-empty-text">{EMPTY_TEXT}</p>
@@ -149,47 +151,64 @@ function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
       aria-hidden={!isVisible || held}
     >
       {activeBird && (
-        <div className="bird-card">
-          <div className="thumbnail-frame">
-            {activeBird.miniatura ? (
-              <img
-                className="bird-thumbnail"
-                src={activeBird.miniatura}
-                alt={activeBird.nombre_comun}
-              />
-            ) : (
-              <div className="thumbnail-placeholder">Sin miniatura</div>
-            )}
+        <div className="kid-card">
+          {typed('nombre', 'h1', 'kid-name')}
+
+          <figure className="kid-photo">
+            <div className="kid-frame">
+              <Landscape />
+              {activeBird.miniatura ? (
+                <img className="bird-thumbnail" src={activeBird.miniatura} alt={activeBird.nombre_comun} />
+              ) : (
+                <div className="thumbnail-placeholder">Sin miniatura</div>
+              )}
+            </div>
+            <figcaption className="kid-bubble">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10" cy="10" r="6" fill="#8ee8ff" stroke="#13232b" strokeWidth="2.4" />
+                <path d="M14.5 14.5L20 20" stroke="#13232b" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+              <span>{PHOTO_CAPTION}</span>
+            </figcaption>
+          </figure>
+
+          <div className="kid-facts">
+            <div className="kid-fact kid-food">
+              <span className="kid-icon">
+                <FoodIcon />
+              </span>
+              <div>
+                {typed('alimentacion_etiqueta', 'h3')}
+                {typed('alimentacion', 'p')}
+              </div>
+            </div>
+            <div className="kid-fact kid-home">
+              <span className="kid-icon">
+                <NestIcon />
+              </span>
+              <div>
+                {typed('habitat_etiqueta', 'h3')}
+                {typed('habitat', 'p')}
+              </div>
+            </div>
+            <div className="kid-fact kid-status">
+              <span className="kid-icon">
+                <ShieldIcon />
+              </span>
+              <div>
+                {typed('estado_etiqueta', 'h3')}
+                {typed('estado', 'p')}
+              </div>
+            </div>
           </div>
 
-          <header className="species-header">
-            {typed('nombre', 'h1', 'common-name')}
-            {typed('cientifico', 'p', 'scientific-name')}
-          </header>
-
-          <dl className="species-details">
-            <div className="detail-row">
-              {typed('familia_etiqueta', 'dt')}
-              {typed('familia', 'dd')}
-            </div>
-            <div className="detail-row">
-              {typed('estado_etiqueta', 'dt')}
-              {typed('estado', 'dd')}
-            </div>
-            <div className="detail-row">
-              {typed('alimentacion_etiqueta', 'dt')}
-              {typed('alimentacion', 'dd')}
-            </div>
-            <div className="detail-row">
-              {typed('habitat_etiqueta', 'dt')}
-              {typed('habitat', 'dd')}
-            </div>
-          </dl>
-
-          <section className="species-description">
-            {typed('descripcion_etiqueta', 'h2')}
+          <section className="kid-fun">
+            <StarIcon />
+            {typed('descripcion_etiqueta', 'h3')}
             {typed('descripcion', 'p')}
           </section>
+
+          {typed('cientifico', 'p', 'kid-sci')}
         </div>
       )}
       </aside>

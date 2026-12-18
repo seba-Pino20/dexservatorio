@@ -207,7 +207,12 @@ function App() {
 
       {/* en demostracion se dibujan aunque falte el video de prueba, para poder revisarlos */}
       {(!videoHidden || DEMO_MODE) && (
-        <TrackingBox demo={DEMO_MODE} onConfirmed={handleConfirmed} sequence={sequence} />
+        <TrackingBox
+          demo={DEMO_MODE}
+          onConfirmed={handleConfirmed}
+          sequence={sequence}
+          selectedCode={selectedBird ? selectedBird.codigo_clase : null}
+        />
       )}
 
       <FpsCounter fps={fps} />

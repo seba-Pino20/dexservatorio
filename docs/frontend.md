@@ -13,7 +13,7 @@ cd frontend
 npm install
 ```
 
-Las pruebas de la interfaz (Vitest) no están en este repositorio: `carousel.test.js` y las demás pruebas de la interfaz se movieron a la carpeta de respaldo de desarrollo `Dexservatorio_respaldo_dev`, con la misma ruta (`frontend/src`). Para volver a correrlas se devuelven con el comando del `LEEME_RESTAURAR.txt` del respaldo y se ejecuta `npm test`. Verifican la rotación cada `N` segundos, la estabilidad con una sola ave, el cambio inmediato cuando el ave activa sale de la lista, el recorrido de las 6 especies del modo demostración y, para el recuadro, el margen, las esquinas, el suavizado, el punto de salida del trazo, la escala de `object-fit: contain`, el retraso de 0,4 s, los fundidos y el estado de cada pista. La última corrida dio 162 pruebas aprobadas, con las del lado de la ficha (`lado.test.js`). Sin esos archivos, `npm test` responde que no encuentra pruebas.
+Las pruebas de la interfaz (Vitest) están junto a cada archivo de `src`, con el nombre `*.test.js`, y se corren con `npm test` dentro de `frontend`.
 
 ## Ejecución en un solo servidor (producción)
 1. Compilar la interfaz (sin `VITE_MODO_DEMO`):
@@ -89,6 +89,23 @@ Cuando una pista se confirma y con eso aparece la ficha, se muestra una secuenci
 - Tiempos y forma, todos en constantes al principio de `frontend/src/secuencia.js`: `FLASH_MS`, `TRAVEL_START_MS`, `TRAVEL_MS`, `ARRIVAL_FLASH_MS`, `COMET_LENGTH_FRACTION`, `CURVE_BEND` (curvatura), `CURVE_REACH`, `FLASH_EXPAND` (0,22), `FLASH_GLOW_PX` y `ANCHOR_MARGIN_PX`. Si se suben `TRAVEL_START_MS` o `TRAVEL_MS`, hay que mantener su suma en 500 ms o menos (`MAX_FICHA_DELAY_MS`). Después de cambiarlas se recompila con `npm run build`.
 - **Cámara lenta para revisarla**: se agrega `?lento=4` a la dirección, por ejemplo `http://127.0.0.1:8000/?lento=4`, y el cierre del recuadro, el destello, el trazo, la llegada y la entrada de la ficha duran 4 veces más. Sirve cualquier factor de 1 a 20. El seguimiento de las aves en sí (la edad de la pista) no cambia, porque viene del servidor.
 
+## Ficha para niños pequeños
+La ficha está pensada para niños de unos 5 años, que muchas veces la escuchan de un adulto. Habla el ave, en primera persona.
+- De arriba hacia abajo:
+  - el nombre común en un cartel lila
+  - la foto dentro de un marco con el mismo cian del recuadro del video, con el globo «¡Búscame en el recuadro!»
+  - tres tarjetas redondas con su ícono y su pregunta: «¿Qué como?», «¿Dónde vivo?» y «¿Cómo estoy?»
+  - el dato curioso con una estrella, bajo «¿Sabías que...?»
+  - el nombre científico muy chico al final
+- La familia no se muestra, pero sigue en la base y se edita en /admin. El panel de administración edita los mismos 7 campos con sus nombres de siempre. Las preguntas y el globo son textos fijos de la interfaz (`FICHA_LABELS` y `PHOTO_CAPTION` en `escritura.js`) y no se guardan.
+- El panel es claro, de celeste a crema, con borde cian. Detrás pasa un paisaje de nubes, cerros y árboles en tres capas (`src/paisaje/*.svg`), y el mismo paisaje pasa dentro del marco de la foto. Solo se mueve con `transform`, sin destellos ni cambios de brillo, y con `prefers-reduced-motion` queda quieto.
+- Letra redondeada (Comic Sans MS, que trae Windows). Si no está, se usa la letra del sistema.
+- Íconos SVG propios en `src/FichaDibujos.jsx`: un plato con un pescado y una hoja, un nido con dos huevos, un escudo con un corazón y una estrella sonriente.
+- Tamaños: el nombre mide 4,6vh, con mínimo de 1,7rem, unos 50 px en 1080p y 35 px en 768p. Los datos y el dato curioso miden 2,6vh, unos 28 px y 20 px. Las preguntas miden 2vh.
+- El color no es la única señal: cada tarjeta tiene su pregunta escrita y su ícono. El texto oscuro sobre las tarjetas tiene un contraste de 9,6:1 o más.
+- La foto usa el alto que sobra. Si el marco queda bajo (170 px o menos), la foto ocupa el marco entero y el paisaje de adentro se oculta.
+- Una prueba abre la app en Edge sin ventana y revisa las 6 fichas en 1920x1080 y 1366x768: que no haya desborde ni texto cortado, que nada salga del panel y que el recuadro del video quede solo sobre la especie de la ficha.
+
 ## Animación de la ficha
 Cuando aparece un ave, la ficha se descubre de arriba hacia abajo con un barrido de 400 ms (primero el marco) y después los textos se escriben como en una máquina de escribir, con un cursor de bloque que parpadea al final de la línea que se está escribiendo. La foto del recorte aparece con un fundido al inicio.
 
@@ -115,7 +132,7 @@ A pedido del profesor tras la predefensa, la pantalla se divide en dos columnas:
 - Margen y tarjetas: hay un margen alrededor de toda la pantalla (`--screen-margin`) y un espacio entre los paneles (`--panel-gap`), los dos con `clamp` y `vh`. El video y la ficha son tarjetas con borde de 2 px y esquinas apenas redondeadas. El video tiene su propio fondo negro, así las franjas de arriba y abajo se ven como parte del video. En el centro del espacio va una línea celeste (`--accent`, el mismo de los bordes y las etiquetas de la ficha) de al menos 3 px y 4 px en 1080p. El recuadro del ave confirmada usa el mismo cian, así la pantalla tiene una sola paleta.
 - Como el área del video ya no empieza en la esquina de la ventana, el recuadro que dispara el trazo hacia la ficha se lleva a coordenadas de la ventana con `toWindowRect` antes de dibujar el destello y el trazo.
 - La miniatura solo usa el alto que sobra, así el nombre, los datos y la descripción se leen completos.
-- En teléfono vertical (modo red) el video va arriba y la ficha abajo. En teléfono horizontal se quita la miniatura y los datos van en dos columnas.
+- En teléfono vertical (con `DEXSERVATORIO_RED=1`) el video va arriba y la ficha abajo. En teléfono horizontal se quita la miniatura y los datos van en dos columnas.
 
 Medido el 2026-12-11 en el navegador con `demo_aves_v2.mp4`:
 
@@ -138,6 +155,8 @@ La ficha se adapta a la altura y al formato de la pantalla con reglas de `src/in
 ## Recuadro de seguimiento
 Sobre el video se dibuja un rectángulo de esquinas redondeadas por cada ave que el servidor está siguiendo, con el recuadro que ya llega por `/api/seguimiento` y un margen del 6% (mínimo 8 px). Tiene un trazo fino de 3 px con un borde oscuro de 1 px pegado a cada lado (opacidad 0,85), un contorno oscuro más ancho debajo (7 px, opacidad 0,4) y un brillo suave en el borde, con uniones redondeadas. Aparece cuando la pista lleva 0,4 s de vida, con un fundido de entrada de 150 ms, para no marcar detecciones sueltas que desaparecen enseguida. Mientras se analiza es blanco. A los 2 s pasa en 250 ms al cian de los acentos de la ficha (`#8ee8ff`) y aparece la ficha. El destello y el trazo hasta la ficha usan el mismo color. Si el ave se va antes, se desvanece en 300 ms.
 
+- **Solo el ave de la ficha**: con una ficha abierta, el recuadro se dibuja solo sobre las aves de esa especie (en todos sus individuos). Cuando el carrusel cambia la ficha, el recuadro pasa a la nueva especie en el mismo cuadro de animación, porque se filtra en el mismo render (`visibleFrames` en `recuadro.js`). Una pista que todavía se analiza no tiene especie y no se dibuja mientras haya ficha. Sin ficha abierta se dibujan todas las pistas, con el blanco del análisis y la confirmación que abre la primera ficha. El seguimiento, el suavizado y el registro siguen para todas las aves, solo cambia lo que se dibuja. Si el ave de la ficha sale del cuadro, su recuadro se desvanece y no se encuadra otra especie hasta que cambia la ficha.
+
 - **Seguimiento suave**: la posición y el tamaño se interpolan de forma exponencial con una constante de 90 ms y un tiempo entre cuadros acotado a 100 ms. La primera vez aparece directo en su lugar y el estado de las pistas que ya no existen se limpia. Con `prefers-reduced-motion` no hay suavizado.
 - **Ave pegada al borde**: el recuadro se mete dentro de la pantalla a 4 px del borde, así el trazo y el brillo no quedan cortados. Si el ave sale entera de la pantalla, no se dibuja nada.
 
@@ -153,7 +172,8 @@ Sobre el video se dibuja un rectángulo de esquinas redondeadas por cada ave que
 
 ## Estructura principal
 - `src/carousel.js`: estado del carrusel, elección de la siguiente ave y temporizador de rotación.
-- `src/BirdModal.jsx`: panel lateral con el nombre común arriba, miniatura y datos ornitológicos. La ficha no muestra la confianza ni la hora.
+- `src/BirdModal.jsx`: la ficha para niños pequeños, con el nombre en un cartel, la foto con su globo, tres datos, el dato curioso y el nombre científico. La ficha no muestra la confianza ni la hora.
+- `src/FichaDibujos.jsx`: los íconos SVG de la ficha y el paisaje en movimiento. Los dibujos del paisaje están en `src/paisaje/`.
 - `src/demoData.js`: datos simulados de las 6 especies para `VITE_MODO_DEMO=true`.
 - `src/recuadro.js`: lógica pura del recuadro (margen, esquinas, suavizado, borde del rectángulo para el trazo, escala de `object-fit: contain`, desvanecimiento y estado de cada pista), sin React.
 - `src/TrackingBox.jsx`: capa SVG sobre el video con un rectángulo redondeado por ave. Se alimenta del canal `/api/seguimiento` (SSE) y, en modo demostración, de un seguimiento de mentira de `demoData.js`.

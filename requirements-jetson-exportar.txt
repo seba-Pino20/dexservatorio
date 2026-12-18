@@ -1,8 +1,0 @@
-# solo para exportar el modelo a tensorrt en el jetson con scripts.exportar_tensorrt, se instala una vez con internet
-# con: .venv/bin/python -m pip install --no-deps -r requirements-jetson-exportar.txt
-# ademas hace falta onnxruntime-gpu para jetpack, que no esta en pypi para jetson, ver docs/jetson.md
-# versiones revisadas contra la api de pypi para python 3.10 en aarch64, sin probar en un jetson real
-ml_dtypes==0.7.0
-onnx==1.23.2
-onnxslim==0.1.99
-protobuf==7.36.2

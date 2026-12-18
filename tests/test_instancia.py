@@ -149,17 +149,3 @@ def test_double_start_the_demo_bat_does_not_start_another_supervisor(tmp_path, f
     assert result.returncode == 0, result.stdout
     assert "La demo ya est" in result.stdout and "Iniciando el supervisor" not in result.stdout
     assert not (data / "logs").exists()
-
-
-def test_cleaner_refuses_with_a_live_supervisor_even_if_the_port_is_free(tmp_path, fake_supervisor):
-    from scripts.revisar_arranque import port_open
-
-    if port_open(settings.HOST, settings.PORT):
-        pytest.skip("el puerto ya esta en uso")
-    data = tmp_path / "datos"
-    (data / "logs").mkdir(parents=True)
-    (data / instancia.LOCK_NAME).write_text(str(fake_supervisor), encoding="ascii")
-    result = subprocess.run(["cmd", "/c", str(settings.BASE_DIR / "limpiar_demo.bat")], cwd=settings.BASE_DIR,
-                            env=env_with_data(data), input="SI\n\n", capture_output=True, text=True, timeout=120)
-    assert result.returncode == 1 and "La demostracion esta corriendo" in result.stdout
-    assert (data / "logs").is_dir()

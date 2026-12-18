@@ -16,6 +16,7 @@ import {
   settleTracks,
   smoothBox,
   toWindowRect,
+  visibleFrames,
 } from './recuadro.js'
 import { getDemoTracking } from './demoData.js'
 import { prefersReducedMotion } from './ficha.js'
@@ -35,7 +36,8 @@ function areaSize(element) {
 }
 
 // un recuadro de esquinas redondeadas sobre el video, que sigue al ave con suavizado segun los mensajes del canal de seguimiento
-function TrackingBox({ demo = false, onConfirmed, sequence = null, tracksRef: sharedTracksRef = null }) {
+// selectedCode es la especie de la ficha que se ve, con ficha abierta solo se dibujan los recuadros de esa especie
+function TrackingBox({ demo = false, onConfirmed, sequence = null, selectedCode = null, tracksRef: sharedTracksRef = null }) {
   // las pistas se pueden compartir con la ficha, que las lee para decidir de que lado va
   const ownTracksRef = useRef({})
   const tracksRef = sharedTracksRef || ownTracksRef
@@ -154,7 +156,8 @@ function TrackingBox({ demo = false, onConfirmed, sequence = null, tracksRef: sh
       aria-hidden="true"
       focusable="false"
     >
-      {frames.map((frame) => {
+      {/* se filtra en el mismo render que cambia la ficha, asi el recuadro cambia junto con ella */}
+      {visibleFrames(frames, selectedCode).map((frame) => {
         const { rect } = frame
         const shape = {
           x: rect.x,

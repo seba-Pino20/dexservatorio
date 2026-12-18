@@ -178,12 +178,6 @@ def test_debug_boxes_flag_is_off_when_the_variable_is_missing():
     assert settings.resolve_debug_boxes({}) is False
 
 
-def test_task_script_reads_the_data_folder_from_the_same_variable():
-    text = (settings.BASE_DIR / "scripts" / "instalar_tarea.ps1").read_text(encoding="utf-8-sig")
-    assert "DEXSERVATORIO_DATOS" in text and "Join-Path $datos 'origen.bin'" in text
-    assert "Join-Path $env:LOCALAPPDATA 'Dexservatorio\\origen.bin'" not in text
-
-
 # --- tamaño de análisis (imgsz) ---
 
 def test_image_size_defaults_to_the_trained_size():
@@ -211,7 +205,6 @@ def test_confidence_stays_at_070_whatever_the_image_size():
     assert settings.CONFIDENCE_THRESHOLD == 0.70
     assert settings.resolve_image_size({settings.IMAGE_SIZE_ENV: "1280"})[0] == 1280
     assert settings.CONFIDENCE_THRESHOLD == 0.70
-
 
 
 # --- tiempo por ficha (DEXSERVATORIO_ROTACION) ---

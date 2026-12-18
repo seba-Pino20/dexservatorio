@@ -42,8 +42,11 @@ import {
   settleTracks,
   smoothBox,
   trackAge,
+  isBoxShown,
+  visibleFrames,
 } from './recuadro.js'
-import { getDemoTracking } from './demoData.js'
+import { DEMO_SPECIES, getDemoTracking } from './demoData.js'
+import { createCarouselState, getSelectedBird, selectNextBird, updateBirdList } from './carousel.js'
 
 const VIDEO = { ancho: 1280, alto: 720 }
 const SCREEN = { width: 1920, height: 1080 }
@@ -422,9 +425,11 @@ describe('estilos de los dos paneles', () => {
     expect(css).toMatch(/\.screen\s*\{[^}]*gap:\s*var\(--panel-gap\)/)
   })
 
-  it('el video y la ficha son tarjetas con borde, y el video tiene su fondo negro', () => {
+  it('el video es una tarjeta con borde y fondo negro, y la ficha un panel claro con el borde cian del recuadro', () => {
     expect(css).toMatch(/\.video-area\s*\{[^}]*background-color:\s*#000000[^}]*border:\s*var\(--card-border\)/)
-    expect(css).toMatch(/\.side-panel\s*\{[^}]*border:\s*var\(--card-border\)/)
+    expect(css).toMatch(/\.side-panel\s*\{[^}]*border:\s*max\(3px,\s*0\.35vh\)\s*solid\s*var\(--accent\)/)
+    // el marco de la foto usa el mismo cian del recuadro del video
+    expect(css).toMatch(/\.kid-frame\s*\{[^}]*border:\s*max\(5px,\s*0\.6vh\)\s*solid\s*var\(--accent\)/)
   })
 
   it('el mensaje sin aves espera a que se vaya la ficha y se oculta al instante, nunca se superponen', () => {
@@ -444,12 +449,13 @@ describe('estilos de los dos paneles', () => {
   it('el nombre común es el texto más grande y crece con la pantalla', () => {
     const size = (selector) => css.match(new RegExp(`\\${selector}\\s*\\{[^}]*font-size:\\s*clamp\\(([^)]*)\\)`))[1]
     const vh = (selector) => parseFloat(size(selector).split(',')[1])
-    expect(vh('.common-name')).toBeGreaterThan(vh('.scientific-name'))
-    expect(vh('.common-name')).toBeGreaterThan(vh('.detail-row dd'))
-    // en 1366x768 el nombre queda sobre 36 px y los datos sobre 18 px, en 1920x1080 los datos sobre 24 px
-    expect(vh('.common-name') * 7.68).toBeGreaterThan(36)
-    expect(vh('.detail-row dd') * 7.68).toBeGreaterThan(18)
-    expect(vh('.detail-row dd') * 10.8).toBeGreaterThanOrEqual(24)
+    expect(vh('.kid-name')).toBeGreaterThan(vh('.kid-sci'))
+    expect(vh('.kid-name')).toBeGreaterThan(vh('.kid-fact p'))
+    expect(vh('.kid-name')).toBeGreaterThan(vh('.kid-fun p'))
+    // en 1366x768 el nombre queda sobre 34 px y los datos sobre 19 px, en 1920x1080 los datos sobre 27 px
+    expect(vh('.kid-name') * 7.68).toBeGreaterThan(34)
+    expect(vh('.kid-fact p') * 7.68).toBeGreaterThan(19)
+    expect(vh('.kid-fact p') * 10.8).toBeGreaterThanOrEqual(27)
   })
 
   it('la ficha mide cerca del 27% del ancho, unos 520 px en 1080p y unos 370 px en 768p', () => {
@@ -673,5 +679,96 @@ describe('modo demostración del seguimiento', () => {
     const data = getDemoTracking(1)
     expect(data).toMatchObject({ ancho: 1280, alto: 720 })
     expect(data.pistas[0].bbox).toHaveLength(4)
+  })
+})
+
+describe('recuadro solo sobre la especie de la ficha', () => {
+  const CISNE = 'cisne_de_cuello_negro'
+  const TAGUA = 'tagua_comun'
+
+  // un ave con 3 s de vida, ya visible, confirmada con su especie salvo que siga analizando
+  function bird(id, clase, x, estado = 'confirmada') {
+    return track({ id, estado, edad: 3, clase: estado === 'analizando' ? null : clase, bbox: [x, 300, x + 100, 380] })
+  }
+  function framesAt(tracks, now) {
+    return Object.values(tracks)
+      .map((item) => boxFrame(item, projectBox(item.bbox, item.video, SCREEN), SCREEN, now))
+      .filter(Boolean)
+  }
+  function drawnIds(tracks, selectedCode, now) {
+    return visibleFrames(framesAt(tracks, now), selectedCode).map((frame) => frame.id).sort()
+  }
+  // la especie que muestra la ficha, igual que en App.jsx
+  function shownCode(carousel) {
+    const selected = getSelectedBird(carousel)
+    return selected ? selected.codigo_clase : null
+  }
+
+  it('sin ficha se dibuja todo, también lo que se está analizando', () => {
+    expect(isBoxShown(null, null)).toBe(true)
+    expect(isBoxShown(CISNE, undefined)).toBe(true)
+    const { tracks } = applyTrackingMessage({}, message([bird(1, CISNE, 100), bird(2, null, 500, 'analizando')]), 0)
+    expect(drawnIds(tracks, null, 0)).toEqual([1, 2])
+  })
+
+  it('una especie: el recuadro queda igual que antes', () => {
+    const { tracks } = applyTrackingMessage({}, message([bird(1, CISNE, 100)]), 0)
+    const frames = framesAt(tracks, 0)
+    expect(visibleFrames(frames, CISNE)).toEqual(frames)
+    expect(drawnIds(tracks, CISNE, 0)).toEqual([1])
+  })
+
+  it('una especie con varios individuos: recuadro en todos', () => {
+    const { tracks } = applyTrackingMessage({}, message([bird(1, CISNE, 100), bird(2, CISNE, 500)]), 0)
+    expect(drawnIds(tracks, CISNE, 0)).toEqual([1, 2])
+  })
+
+  it('dos especies: solo se encuadra la de la ficha', () => {
+    const pistas = [bird(1, CISNE, 100), bird(2, CISNE, 300), bird(3, TAGUA, 700)]
+    const { tracks } = applyTrackingMessage({}, message(pistas), 0)
+    expect(drawnIds(tracks, CISNE, 0)).toEqual([1, 2])
+    expect(drawnIds(tracks, TAGUA, 0)).toEqual([3])
+  })
+
+  it('con ficha abierta no se dibuja un ave que todavía no tiene especie', () => {
+    const { tracks } = applyTrackingMessage({}, message([bird(1, CISNE, 100), bird(2, null, 500, 'analizando')]), 0)
+    expect(drawnIds(tracks, CISNE, 0)).toEqual([1])
+  })
+
+  it('cambio de objetivo: el recuadro pasa a la otra especie cuando rota el carrusel, sin saltos', () => {
+    const { tracks } = applyTrackingMessage({}, message([bird(1, CISNE, 100), bird(3, TAGUA, 700)]), 0)
+    let carousel = updateBirdList(createCarouselState(), [{ codigo_clase: CISNE }, { codigo_clase: TAGUA }])
+    expect(drawnIds(tracks, shownCode(carousel), 0)).toEqual([1])
+    const frames = framesAt(tracks, 0)
+    carousel = selectNextBird(carousel)
+    expect(shownCode(carousel)).toBe(TAGUA)
+    const after = visibleFrames(frames, shownCode(carousel))
+    expect(after.map((frame) => frame.id)).toEqual([3])
+    // es el mismo recuadro que ya se calculaba, aparece en su lugar y no desde otro punto
+    expect(after[0]).toEqual(frames.find((frame) => frame.id === 3))
+    // y al volver, vuelve el cisne
+    expect(drawnIds(tracks, shownCode(selectNextBird(carousel)), 0)).toEqual([1])
+  })
+
+  it('el ave de la ficha sale del cuadro: su recuadro se desvanece y no aparece otro hasta que cambia la ficha', () => {
+    let tracks = applyTrackingMessage({}, message([bird(1, CISNE, 100), bird(3, TAGUA, 700)]), 0).tracks
+    let carousel = updateBirdList(createCarouselState(), [{ codigo_clase: CISNE }, { codigo_clase: TAGUA }])
+    // el cisne deja de venir en el canal
+    tracks = applyTrackingMessage(tracks, message([bird(3, TAGUA, 700)]), 1000).tracks
+    const fading = visibleFrames(framesAt(tracks, 1100), shownCode(carousel))
+    expect(fading.map((frame) => frame.id)).toEqual([1])
+    expect(fading[0].opacity).toBeLessThan(1)
+    // terminado el desvanecimiento no queda ningun recuadro, la tagua no se encuadra mientras la ficha sea del cisne
+    tracks = settleTracks(tracks, 1000 + FADE_MS)
+    expect(drawnIds(tracks, shownCode(carousel), 1000 + FADE_MS)).toEqual([])
+    // cuando el cisne sale de la lista, la ficha pasa a la tagua y su recuadro aparece
+    carousel = updateBirdList(carousel, [{ codigo_clase: TAGUA }])
+    expect(shownCode(carousel)).toBe(TAGUA)
+    expect(drawnIds(tracks, shownCode(carousel), 1000 + FADE_MS)).toEqual([3])
+  })
+
+  it('en modo demostración la pista confirmada trae la especie, como el canal real', () => {
+    expect(getDemoTracking(1).pistas[0].clase).toBeNull()
+    expect(getDemoTracking(3).pistas[0].clase).toBe(DEMO_SPECIES[0].codigo_clase)
   })
 })

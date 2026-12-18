@@ -130,6 +130,25 @@ def resolve_unpaced_video(environ=os.environ):
     return env_flag(UNPACED_VIDEO_ENV, environ)
 
 
+# video de la demostracion, iniciar_demo lo elige con esta variable, sin ella se usa la escena actual
+# movimiento es la version con las aves desplazandose en la escena final, se guarda aparte y no es la predeterminada
+DEMO_SCENE_ENV = "DEXSERVATORIO_DEMO_ESCENA"
+DEMO_SCENE_DEFAULT = "actual"
+DEMO_VIDEOS = {
+    "actual": Path("data") / "videos" / "demo_aves_v2.mp4",
+    "movimiento": Path("data") / "videos" / "demo_aves_movimiento.mp4",
+}
+
+
+def resolve_demo_video(environ=os.environ):
+    # devuelve el nombre de la escena y la ruta del video, relativa a la carpeta del programa
+    value = environ.get(DEMO_SCENE_ENV, "").strip().lower() or DEMO_SCENE_DEFAULT
+    if value not in DEMO_VIDEOS:
+        options = " o ".join(DEMO_VIDEOS)
+        raise ValueError(f"{DEMO_SCENE_ENV} debe ser {options}, y vale {value!r}")
+    return value, DEMO_VIDEOS[value]
+
+
 # los cuadros por segundo del detector que ve la interfaz son el promedio del ultimo segundo
 FPS_WINDOW_SECONDS = 1.0
 

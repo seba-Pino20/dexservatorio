@@ -4,59 +4,59 @@
     "nombre_comun": "Cisne de Cuello Negro",
     "nombre_cientifico": "Cygnus melancoryphus",
     "familia": "Anatidae",
-    "estado_conservacion": "Preocupación Menor (LC)",
-    "alimentacion": "Herbívoro (luchecillo y algas)",
-    "habitat": "Lagunas, humedales y estuarios",
-    "descripcion": "Ave acuática de cuerpo blanco con cabeza y cuello negros. Tiene el pico gris con una carúncula roja en la base. Es una de las aves acuáticas más grandes de Sudamérica."
+    "estado_conservacion": "Por ahora no estoy en peligro",
+    "alimentacion": "Plantas del agua y algas",
+    "habitat": "Lagunas, humedales y bocas de río",
+    "descripcion": "¡Soy de las aves de agua más grandes de Sudamérica!"
   },
   {
     "codigo_clase": "tagua_comun",
     "nombre_comun": "Tagua Común",
     "nombre_cientifico": "Fulica armillata",
     "familia": "Rallidae",
-    "estado_conservacion": "Preocupación Menor (LC)",
-    "alimentacion": "Omnívoro (plantas y moluscos)",
-    "habitat": "Aguas calmas con juncales y totorales",
-    "descripcion": "Ave acuática de plumaje negro grisáceo. Tiene el pico amarillo con la base rojiza y una franja roja en las patas. Suele verse en grupos, nadando o caminando por la orilla."
+    "estado_conservacion": "Por ahora no estoy en peligro",
+    "alimentacion": "Plantas y moluscos",
+    "habitat": "Aguas tranquilas con juncos y totoras",
+    "descripcion": "¡Muchas veces ando en grupo, nadando o caminando!"
   },
   {
     "codigo_clase": "queltehue",
     "nombre_comun": "Queltehue o Treile",
     "nombre_cientifico": "Vanellus chilensis",
     "familia": "Charadriidae",
-    "estado_conservacion": "Preocupación Menor (LC)",
+    "estado_conservacion": "Por ahora no estoy en peligro",
     "alimentacion": "Insectos, lombrices y larvas",
-    "habitat": "Riberas de humedal y praderas húmedas",
-    "descripcion": "Ave de patas largas con un penacho en la nuca. Tiene la cara y el pecho negros, el dorso gris pardo y un espolón en las alas. Es muy ruidosa y avisa con fuertes gritos cuando algo se acerca."
+    "habitat": "Orillas del humedal y pastos mojados",
+    "descripcion": "¡Grito fuerte para avisar que algo se acerca!"
   },
   {
     "codigo_clase": "loica",
     "nombre_comun": "Loica",
     "nombre_cientifico": "Leistes loyca",
     "familia": "Icteridae",
-    "estado_conservacion": "Preocupación Menor (LC)",
+    "estado_conservacion": "Por ahora no estoy en peligro",
     "alimentacion": "Semillas, frutos e insectos",
-    "habitat": "Matorrales ribereños y pastizales",
-    "descripcion": "Ave mediana de plumaje pardo oscuro con un pecho rojo intenso, más vivo en el macho. Tiene el pico fino y puntiagudo. Su canto es melodioso y suele cantar posada en un poste o en una rama."
+    "habitat": "Arbustos cerca del agua y pastizales",
+    "descripcion": "¡Tengo el pecho rojo, más vivo en el macho, y canto muy bonito!"
   },
   {
     "codigo_clase": "martin_pescador",
     "nombre_comun": "Martín Pescador Grande",
     "nombre_cientifico": "Megaceryle torquata",
     "familia": "Alcedinidae",
-    "estado_conservacion": "Preocupación Menor (LC)",
-    "alimentacion": "Peces, anfibios y crustáceos",
-    "habitat": "Cursos de agua arbolados y esteros",
-    "descripcion": "Ave grande de cabeza robusta y pico largo. Tiene el dorso gris azulado, un collar blanco y el vientre rojizo. Suele posarse en ramas junto al agua y se lanza en picada para pescar."
+    "estado_conservacion": "Por ahora no estoy en peligro",
+    "alimentacion": "¡Peces, ranas y cangrejos!",
+    "habitat": "Ríos y esteros con árboles",
+    "descripcion": "¡Me lanzo en picada al agua para pescar!"
   },
   {
     "codigo_clase": "chucao",
     "nombre_comun": "Chucao",
     "nombre_cientifico": "Scelorchilus rubecula",
     "familia": "Rhinocryptidae",
-    "estado_conservacion": "Preocupación Menor (LC)",
-    "alimentacion": "Insectos del suelo y bayas",
-    "habitat": "Sotobosque denso y orillas húmedas",
-    "descripcion": "Ave pequeña y redondeada, de unos 19 cm. Tiene la garganta y el pecho rufos (anaranjado rojizo) y el dorso café oliváceo. Se mueve cerca del suelo en el sotobosque y es más fácil de oír que de ver."
+    "estado_conservacion": "Por ahora no estoy en peligro",
+    "alimentacion": "Insectos del suelo y frutos pequeños",
+    "habitat": "Plantas bajas del bosque y orillas mojadas",
+    "descripcion": "¡Es más fácil oírme que verme!"
   }
 ]

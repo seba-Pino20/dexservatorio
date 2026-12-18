@@ -113,24 +113,73 @@ body,
   letter-spacing: 0.02em;
 }
 
-/* tarjeta de la ficha, siempre visible, adentro va la ficha del ave o el mensaje de cuando no hay aves */
+/* ficha para ninos pequenos, panel claro y alegre detras de un paisaje que pasa, formas muy redondas y letra redondeada
+   siempre visible, adentro va la ficha del ave o el mensaje de cuando no hay aves */
 .side-panel {
   position: relative;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background-color: #0d181e;
-  border: var(--card-border);
-  border-radius: var(--card-radius);
+  background: linear-gradient(180deg, #e3f6ff 0%, #f4fbff 55%, #fff6dc 100%);
+  border: max(3px, 0.35vh) solid var(--accent);
+  border-radius: 1.6rem;
+}
+
+/* paisaje en movimiento, nubes, cerros y arboles en tres capas a distinta velocidad, solo se mueve con transform,
+   sin destellos ni cambios de brillo, cada capa es un dibujo que se repite de lado y avanza el ancho de un dibujo */
+.landscape {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.landscape-layer {
+  position: absolute;
+  left: 0;
+  width: calc(100% + 4 * var(--h));
+  height: var(--h);
+  background-repeat: repeat-x;
+  background-size: calc(4 * var(--h)) var(--h);
+  animation: landscape-pass var(--t) linear infinite;
+  will-change: transform;
+}
+
+@keyframes landscape-pass {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(calc(-4 * var(--h)));
+  }
+}
+
+.landscape-clouds {
+  --h: clamp(3.5rem, 11vh, 9rem);
+  --t: 70s;
+  top: 0.5vh;
+  background-image: url('./paisaje/nubes.svg');
+}
+
+.landscape-hills {
+  --h: clamp(4rem, 13vh, 11rem);
+  --t: 45s;
+  bottom: 0;
+  background-image: url('./paisaje/cerros.svg');
+}
+
+.landscape-trees {
+  --h: clamp(3.2rem, 10vh, 8.5rem);
+  --t: 24s;
+  bottom: 0;
+  background-image: url('./paisaje/arboles.svg');
 }
 
 .bird-panel {
   position: absolute;
   inset: 0;
   z-index: 10;
-  display: flex;
-  flex-direction: column;
-  padding: clamp(1rem, 2.5vh, 2rem);
   transition: opacity 300ms ease;
   pointer-events: none;
 }
@@ -146,6 +195,7 @@ body,
 .panel-empty {
   position: absolute;
   inset: 0;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -153,6 +203,7 @@ body,
   gap: clamp(0.75rem, 2vh, 1.5rem);
   padding: clamp(1rem, 3vh, 2.5rem);
   text-align: center;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', system-ui, sans-serif;
   transition: opacity 300ms ease;
   pointer-events: none;
 }
@@ -169,158 +220,271 @@ body,
 }
 
 .panel-empty-title {
-  color: #ffffff;
+  background: #c9b6ff;
+  color: #13232b;
+  border: max(3px, 0.35vh) solid #13232b;
+  border-radius: 0.6em;
+  padding: 0.1em 0.45em 0.16em;
   font-size: clamp(1.8rem, 5vh, 3.5rem);
-  font-weight: 800;
-  line-height: 1.15;
-}
-
-.panel-empty-text {
-  color: #d8e6ed;
-  font-size: clamp(1.1rem, 2.6vh, 1.8rem);
-  line-height: 1.35;
-}
-
-.bird-card {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.5rem, 1.5vh, 1.2rem);
-  height: 100%;
-  overflow: hidden;
-}
-
-.thumbnail-frame {
-  width: 100%;
-  flex: 1 1 auto;
-  min-height: clamp(5rem, 14vh, 12rem);
-  max-height: 30vh;
-  background-color: #141e23;
-  border: 1px solid #3c5a67;
-  border-radius: 0.5rem;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.bird-thumbnail {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-.thumbnail-placeholder {
-  color: #d8e6ed;
-  font-size: clamp(1rem, 2.2vh, 1.5rem);
-  font-weight: 600;
-}
-
-.species-header {
-  border-bottom: 2px solid #2d4956;
-  padding-bottom: 0.65rem;
-}
-
-/* 5vh y no 6vh, con la ficha mas angosta un nombre de 3 palabras cabe en 2 lineas en 1366x768 */
-.common-name {
-  color: #ffffff;
-  font-size: clamp(2rem, 5vh, 4.5rem);
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.1;
 }
 
-.scientific-name {
-  color: #d8e6ed;
-  font-size: clamp(1.1rem, 2.8vh, 2rem);
-  font-style: italic;
-  margin-top: 0.25rem;
-}
-
-.species-details {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.35rem, 1.1vh, 0.9rem);
-}
-
-.detail-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.detail-row dt {
-  color: #8ee8ff;
-  font-size: clamp(0.85rem, 1.9vh, 1.3rem);
+.panel-empty-text {
+  background: rgba(255, 255, 255, 0.92);
+  color: #13232b;
+  border-radius: 1rem;
+  padding: 0.3em 0.7em;
+  font-size: clamp(1.1rem, 2.6vh, 1.8rem);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.detail-row dd {
-  color: #ffffff;
-  font-size: clamp(1rem, 2.5vh, 1.7rem);
-  font-weight: 600;
   line-height: 1.3;
 }
 
-/* todo lo de la tarjeta mantiene su tamano, si la pantalla es muy baja, solo la descripcion se achica
-   y tiene su propio desplazamiento, asi nunca queda cortada sin poder verse completa */
-.bird-card > * {
+/* la ficha, de arriba hacia abajo, nombre, foto con su globo, tres datos, dato curioso y nombre cientifico chico */
+.kid-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.4rem, 1.2vh, 1rem);
+  padding: clamp(0.7rem, 2vh, 1.6rem);
+  padding-bottom: clamp(2rem, 6.5vh, 5.5rem);
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', system-ui, sans-serif;
+  color: #13232b;
+}
+
+.kid-card > * {
   flex-shrink: 0;
 }
 
-/* la miniatura solo usa el alto que sobra, asi el nombre, los datos y la descripcion se leen completos */
-.bird-card > .thumbnail-frame {
+/* el nombre es lo mas importante, en un cartel lila con borde oscuro */
+.kid-name {
+  align-self: stretch;
+  text-align: center;
+  background: #c9b6ff;
+  color: #13232b;
+  border: max(3px, 0.35vh) solid #13232b;
+  border-radius: 0.6em;
+  padding: 0.1em 0.4em 0.16em;
+  font-size: clamp(1.7rem, 4.6vh, 3.8rem);
+  font-weight: 900;
+  line-height: 1.02;
+  text-wrap: balance;
+  box-shadow: 0 0.35vh 0 #13232b;
+}
+
+/* la foto usa el alto que sobra, asi el nombre y los datos se leen completos */
+.kid-photo {
+  position: relative;
   flex: 1 1 0;
-  min-height: clamp(4rem, 10vh, 10rem);
-}
-
-.bird-card > .species-description {
   flex-shrink: 1;
-  min-height: 4.5rem;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #3c5a67 transparent;
+  min-height: clamp(7rem, 19vh, 16rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.species-description {
-  margin-top: auto;
-  background-color: #13252e;
-  border: 1px solid #3c5a67;
-  border-radius: 0.5rem;
-  padding: 0.85rem 1rem;
+/* marco cian, el mismo del recuadro del video, con el paisaje adentro a escala del marco */
+.kid-frame {
+  position: relative;
+  flex: 1 1 0;
+  min-height: clamp(4.5rem, 11vh, 9rem);
+  width: 100%;
+  container-type: size;
+  background: linear-gradient(180deg, #bfe9ff 0%, #e6f7ff 70%);
+  border: max(5px, 0.6vh) solid var(--accent);
+  border-radius: 2rem;
+  box-shadow: 0 0 0 max(3px, 0.35vh) #13232b;
+  overflow: hidden;
 }
 
-.species-description h2 {
-  color: #8ee8ff;
-  font-size: clamp(0.85rem, 1.9vh, 1.3rem);
+.kid-frame .landscape-clouds {
+  --h: 30cqh;
+  --t: 50s;
+  top: 3cqh;
+}
+
+.kid-frame .landscape-hills {
+  --h: 38cqh;
+  --t: 34s;
+}
+
+.kid-frame .landscape-trees {
+  --h: 30cqh;
+  --t: 18s;
+}
+
+/* la foto flota sobre el paisaje, mas chica que el marco para que se vean los arboles pasando */
+.bird-thumbnail {
+  position: absolute;
+  left: 4%;
+  top: 4%;
+  width: 92%;
+  height: 80%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 max(2px, 0.25vh) #13232b) drop-shadow(0 0.5vh 0.6vh rgba(0, 0, 0, 0.3));
+}
+
+.thumbnail-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #13232b;
+  font-size: clamp(1rem, 2.2vh, 1.5rem);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 0.3rem;
 }
 
-.species-description p {
-  color: #ffffff;
-  font-size: clamp(1rem, 2.3vh, 1.6rem);
-  line-height: 1.4;
-}
+/* si el marco queda bajo, la foto del ave manda y ocupa el marco entero */
+@container (max-height: 170px) {
+  .bird-thumbnail {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+  }
 
-/* telefono horizontal, por ejemplo 844x390, en modo red, sin miniatura y con los datos en dos columnas */
-@media (max-height: 520px) {
-  .thumbnail-frame {
+  .kid-frame .landscape-layer {
     display: none;
   }
+}
 
-  .species-details {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.3rem 0.6rem;
-  }
+/* globo de dialogo del ave, une la foto con el recuadro del video */
+.kid-bubble {
+  position: relative;
+  margin-top: 0.7em;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  background: #ffffff;
+  color: #13232b;
+  border: max(3px, 0.3vh) solid #13232b;
+  border-radius: 1.2em;
+  padding: 0.25em 0.7em;
+  font-weight: 900;
+  font-size: clamp(0.95rem, 2.3vh, 1.6rem);
+}
 
-  .species-description {
-    pointer-events: auto;
+.kid-bubble::after {
+  content: '';
+  position: absolute;
+  top: -0.62em;
+  left: calc(50% - 0.45em);
+  width: 0.9em;
+  height: 0.9em;
+  background: #ffffff;
+  border-left: max(3px, 0.3vh) solid #13232b;
+  border-top: max(3px, 0.3vh) solid #13232b;
+  transform: rotate(45deg);
+}
+
+.kid-bubble svg {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+}
+
+.kid-facts {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.35rem, 1vh, 0.8rem);
+}
+
+/* cada dato es una tarjeta redonda de color con su icono y su pregunta, el color acompana pero no es la unica senal */
+.kid-fact {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  border-radius: 999px;
+  padding: 0.3em 0.9em 0.3em 0.3em;
+  border: max(3px, 0.3vh) solid #13232b;
+}
+
+.kid-icon {
+  flex: none;
+  width: clamp(2.8rem, 6.4vh, 5rem);
+  height: clamp(2.8rem, 6.4vh, 5rem);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  border: max(2px, 0.25vh) solid #13232b;
+}
+
+.kid-icon svg {
+  width: 78%;
+  height: 78%;
+}
+
+.kid-fact h3,
+.kid-fun h3 {
+  font-size: clamp(0.85rem, 2vh, 1.4rem);
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.kid-fact p {
+  font-size: clamp(1.05rem, 2.6vh, 1.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.kid-food {
+  background: #ffb3c7;
+}
+
+.kid-home {
+  background: #a8eec1;
+}
+
+.kid-status {
+  background: #b9d8ff;
+}
+
+.kid-fun {
+  position: relative;
+  border-radius: 1.6rem;
+  background: #ffe27a;
+  border: max(3px, 0.3vh) solid #13232b;
+  padding: 0.45em 0.8em 0.55em 3.4em;
+}
+
+.kid-star {
+  position: absolute;
+  left: 0.45em;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.6em;
+  height: 2.6em;
+}
+
+.kid-fun p {
+  font-size: clamp(1.05rem, 2.6vh, 1.85rem);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+/* nombre cientifico muy chico, abajo y al centro */
+.kid-sci {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(0.4rem, 1.6vh, 1.4rem);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  padding: 0.05em 0.7em;
+  color: #3c5662;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(0.75rem, 1.5vh, 1.05rem);
+  font-style: italic;
+}
+
+/* telefono horizontal, por ejemplo 844x390, en modo red, sin foto para que entren los datos */
+@media (max-height: 520px) {
+  .kid-photo {
+    display: none;
   }
 }
 
@@ -334,22 +498,6 @@ body,
   /* en vertical los paneles van uno sobre otro, la linea del medio no aplica */
   .screen::after {
     display: none;
-  }
-
-  .thumbnail-frame {
-    flex: 0 0 4.5rem;
-    min-height: 0;
-    max-height: none;
-  }
-
-  .species-details {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.4rem 0.7rem;
-  }
-
-  .species-description {
-    pointer-events: auto;
   }
 }
 
@@ -426,7 +574,7 @@ body,
   animation: sweep-in var(--sweep-ms, 400ms) cubic-bezier(0.3, 0.6, 0.3, 1) both;
 }
 
-.bird-panel.is-visible:not(.is-held) .thumbnail-frame {
+.bird-panel.is-visible:not(.is-held) .kid-photo {
   animation: photo-in var(--photo-fade-ms, 400ms) ease-out both;
 }
 
@@ -505,7 +653,7 @@ body,
 /* si el sistema pide menos movimiento, la ficha aparece completa, sin barrido ni escritura */
 @media (prefers-reduced-motion: reduce) {
   .bird-panel.is-visible:not(.is-held),
-  .bird-panel.is-visible:not(.is-held) .thumbnail-frame,
+  .bird-panel.is-visible:not(.is-held) .kid-photo,
   .bird-panel.is-visible:not(.is-held) .tw-char,
   .bird-panel.is-visible:not(.is-held) .tw-char::after {
     animation: none;
@@ -517,6 +665,11 @@ body,
 
   .tw-char::after {
     display: none;
+  }
+
+  /* el paisaje queda quieto */
+  .landscape-layer {
+    animation: none;
   }
 
   .bird-panel {

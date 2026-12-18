@@ -296,5 +296,28 @@ export function boxFrame(track, box, viewport, now) {
     return null
   }
   const closing = closeProgress(track.confirmedAt, now)
-  return { id: track.id, rect, opacity, color: mixColor(ANALYZING_COLOR, CONFIRMED_COLOR, closing), closed: closing >= 1 }
+  return {
+    id: track.id,
+    clase: track.clase,
+    rect,
+    opacity,
+    color: mixColor(ANALYZING_COLOR, CONFIRMED_COLOR, closing),
+    closed: closing >= 1,
+  }
+}
+
+// --- que recuadros se ven ---
+
+// con una ficha abierta solo se dibuja su especie, en todos sus individuos, una pista sin confirmar no tiene especie
+// y no se dibuja, sin ficha se dibuja todo como antes, asi se ve el analisis y la confirmacion que abre la primera ficha
+export function isBoxShown(clase, selectedCode) {
+  if (selectedCode === null || selectedCode === undefined) {
+    return true
+  }
+  return clase === selectedCode
+}
+
+// solo filtra lo que se dibuja, el seguimiento y el suavizado siguen para todas las pistas
+export function visibleFrames(frames, selectedCode) {
+  return frames.filter((frame) => isBoxShown(frame.clase, selectedCode))
 }

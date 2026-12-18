@@ -14,21 +14,31 @@ export const FINAL_CURSOR_HOLD_MS = 700 // cuanto sigue parpadeando el cursor al
 export const TYPING_MAX_MS = 3000 // lo que puede durar la escritura, con el barrido, la ultima letra sale a los 3,4 s
 // ----------------------------------------------------------------------------------------------------------
 
-// orden en que se escribe, la descripcion va al final y se escribe mas rapido
+// orden en que se escribe, el mismo de la ficha de arriba hacia abajo, el dato curioso se escribe mas rapido
+// la familia no se muestra, sigue en la base y en el panel de administracion
 export const TYPED_ORDER = [
   'nombre',
-  'cientifico',
-  'familia_etiqueta',
-  'familia',
-  'estado_etiqueta',
-  'estado',
   'alimentacion_etiqueta',
   'alimentacion',
   'habitat_etiqueta',
   'habitat',
+  'estado_etiqueta',
+  'estado',
   'descripcion_etiqueta',
   'descripcion',
+  'cientifico',
 ]
+
+// preguntas de la ficha, habla el ave, son textos fijos de la interfaz y no se guardan en la base
+export const FICHA_LABELS = {
+  alimentacion: '¿Qué como?',
+  habitat: '¿Dónde vivo?',
+  estado: '¿Cómo estoy?',
+  descripcion: '¿Sabías que...?',
+}
+
+// globo de la foto, une la ficha con el recuadro del video
+export const PHOTO_CAPTION = '¡Búscame en el recuadro!'
 
 function rateOf(key) {
   return key.startsWith('descripcion') ? MS_PER_CHAR_DESCRIPTION : MS_PER_CHAR
@@ -38,17 +48,15 @@ function rateOf(key) {
 export function typedTexts(bird) {
   return {
     nombre: bird.nombre_comun || '',
-    cientifico: bird.nombre_cientifico || '',
-    familia_etiqueta: 'Familia',
-    familia: bird.familia || '',
-    estado_etiqueta: 'Estado de conservación',
-    estado: bird.estado_conservacion || '',
-    alimentacion_etiqueta: 'Alimentación',
+    alimentacion_etiqueta: FICHA_LABELS.alimentacion,
     alimentacion: bird.alimentacion || '',
-    habitat_etiqueta: 'Hábitat',
+    habitat_etiqueta: FICHA_LABELS.habitat,
     habitat: bird.habitat || '',
-    descripcion_etiqueta: 'Descripción',
+    estado_etiqueta: FICHA_LABELS.estado,
+    estado: bird.estado_conservacion || '',
+    descripcion_etiqueta: FICHA_LABELS.descripcion,
     descripcion: bird.descripcion || '',
+    cientifico: bird.nombre_cientifico || '',
   }
 }
 

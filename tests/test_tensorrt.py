@@ -7,7 +7,7 @@ from backend.arranque import StartupError, preflight
 from backend.inferencia import detector as detector_module
 from backend.inferencia.modelo import ENGINE_IMAGE_SIZE, ModelChoiceError, parse_choice, select_model
 from config import settings
-from scripts import exportar_tensorrt, medir_fps
+from scripts import medir_fps
 
 
 @pytest.fixture
@@ -68,11 +68,6 @@ def ready(tmp_path, monkeypatch):
     return {settings.VIDEO_SOURCE_ENV: "video.mp4"}
 
 
-def test_forced_tensorrt_without_engine_stops_the_start(ready):
-    with pytest.raises(StartupError, match="exportar_tensorrt"):
-        preflight({**ready, settings.TENSORRT_ENV: "si"})
-
-
 def test_engine_with_another_image_size_stops_the_start(ready, monkeypatch):
     settings.ENGINE_PATH.write_bytes(b"engine")
     monkeypatch.setattr(settings, "IMAGE_SIZE", 1280)
@@ -130,54 +125,6 @@ class FakeExportYolo:
         return []
 
 
-@pytest.fixture
-def export_files(tmp_path, monkeypatch):
-    weights = tmp_path / "modelo_aves_humedal.pt"
-    weights.write_bytes(b"pt")
-    monkeypatch.setattr(settings, "MODEL_PATH", weights)
-    monkeypatch.setattr(settings, "ENGINE_PATH", tmp_path / "modelo_aves_humedal.engine")
-    return weights
-
-
-def run_export(argv=(), jetson=True, tools=()):
-    return exportar_tensorrt.main(list(argv), jetson=lambda: jetson, tools=lambda: list(tools),
-                                  yolo_loader=lambda: FakeExportYolo)
-
-
-def test_export_refuses_outside_a_jetson(export_files, capsys):
-    assert run_export(jetson=False) == 1
-    assert "solo sirve para la GPU donde se crea" in capsys.readouterr().err
-
-
-def test_export_never_replaces_an_engine_without_asking(export_files, capsys):
-    settings.ENGINE_PATH.write_bytes(b"viejo")
-    assert run_export() == 1 and settings.ENGINE_PATH.read_bytes() == b"viejo"
-    assert "--reemplazar" in capsys.readouterr().err
-
-
-def test_export_lists_what_is_missing(export_files, capsys):
-    assert run_export(tools=["Falta tensorrt, viene con JetPack"]) == 1
-    assert "Falta tensorrt" in capsys.readouterr().err and not settings.ENGINE_PATH.exists()
-
-
-def test_export_uses_640_fp16_on_the_gpu_and_removes_its_onnx(export_files, capsys):
-    assert run_export() == 0
-    assert FakeExportYolo.kwargs == {"format": "engine", "imgsz": 640, "quantize": 16, "device": 0, "batch": 1,
-                                     "dynamic": False, "simplify": True}
-    assert settings.ENGINE_PATH.exists() and not export_files.with_suffix(".onnx").exists()
-    assert "Motor listo" in capsys.readouterr().out
-
-
-def test_export_keeps_an_onnx_that_was_already_there(export_files):
-    export_files.with_suffix(".onnx").write_bytes(b"de antes")
-    assert run_export() == 0 and export_files.with_suffix(".onnx").exists()
-
-
-def test_export_on_this_windows_pc_does_nothing(capsys):
-    assert exportar_tensorrt.main([]) == 1
-    assert not settings.ENGINE_PATH.exists()
-
-
 # --- medicion de fps ---
 
 def test_summary_uses_one_second_windows_for_the_minimum():
@@ -211,3 +158,8 @@ def test_measure_reports_an_unopenable_source_without_its_address(capsys):
                           detector_loader=lambda path: Detector())
     err = capsys.readouterr().err
     assert code == 1 and "clave" not in err and "127.0.0.1" not in err
+
+
+def test_forced_tensorrt_without_engine_stops_the_start(ready):
+    with pytest.raises(StartupError, match="exportar_tensorrt"):
+        preflight({**ready, settings.TENSORRT_ENV: "si"})

@@ -6,6 +6,8 @@ import {
   MS_PER_CHAR,
   MS_PER_CHAR_DESCRIPTION,
   SWEEP_MS,
+  FICHA_LABELS,
+  PHOTO_CAPTION,
   TYPED_ORDER,
   TYPING_MAX_MS,
   charTime,
@@ -38,13 +40,25 @@ const longBird = {
 }
 
 describe('qué se escribe y en qué orden', () => {
-  it('el orden es nombres, campos con su etiqueta y al final la descripción, sin encabezado', () => {
+  it('el orden es el de la ficha de arriba hacia abajo, con el nombre científico al final y sin familia', () => {
     expect(TYPED_ORDER).toEqual([
-      'nombre', 'cientifico',
-      'familia_etiqueta', 'familia', 'estado_etiqueta', 'estado',
+      'nombre',
       'alimentacion_etiqueta', 'alimentacion', 'habitat_etiqueta', 'habitat',
+      'estado_etiqueta', 'estado',
       'descripcion_etiqueta', 'descripcion',
+      'cientifico',
     ])
+    expect(TYPED_ORDER).not.toContain('familia')
+  })
+
+  it('las preguntas hablan como el ave y el globo invita a buscarla en el recuadro', () => {
+    expect(FICHA_LABELS).toEqual({
+      alimentacion: '¿Qué como?',
+      habitat: '¿Dónde vivo?',
+      estado: '¿Cómo estoy?',
+      descripcion: '¿Sabías que...?',
+    })
+    expect(PHOTO_CAPTION).toBe('¡Búscame en el recuadro!')
   })
 
   it('cada texto sale de los datos del ave', () => {
@@ -53,13 +67,20 @@ describe('qué se escribe y en qué orden', () => {
     expect(texts.encabezado).toBeUndefined()
     expect(Object.values(texts).join(' ')).not.toMatch(/objetivo elegido/i)
     expect(texts.nombre).toBe('Queltehue')
-    expect(texts.estado_etiqueta).toBe('Estado de conservación')
+    expect(texts.estado_etiqueta).toBe('¿Cómo estoy?')
+    expect(texts.alimentacion_etiqueta).toBe('¿Qué como?')
+    expect(texts.cientifico).toBe('Vanellus chilensis')
+    // la familia no se muestra en la ficha
+    expect(texts.familia).toBeUndefined()
     expect(texts.estado).toBe('Preocupación menor')
     expect(texts.descripcion).toBe('Ave de pradera.')
   })
 
   it('los datos que faltan quedan vacíos y no fallan', () => {
-    expect(typedTexts({}).familia).toBe('')
+    const empty = typedTexts({})
+    expect(empty.nombre).toBe('')
+    expect(empty.cientifico).toBe('')
+    expect(empty.descripcion).toBe('')
   })
 
   it('cada texto empieza justo cuando termina el anterior, más la pausa', () => {
@@ -78,19 +99,19 @@ describe('qué se escribe y en qué orden', () => {
   })
 
   it('un texto vacío se salta y el siguiente ocupa su lugar', () => {
-    const plan = typingPlan(typedTexts({ ...shortBird, familia: '' }))
-    expect(plan.items.familia).toBeUndefined()
-    const label = plan.items.familia_etiqueta
+    const plan = typingPlan(typedTexts({ ...shortBird, habitat: '' }))
+    expect(plan.items.habitat).toBeUndefined()
+    const label = plan.items.habitat_etiqueta
     expect(plan.items.estado_etiqueta.start).toBeCloseTo(label.start + label.length * label.msPerChar + ELEMENT_GAP_MS, 6)
   })
 })
 
 describe('velocidad de la escritura', () => {
   it('si todo cabe, los nombres y campos van a 25 ms y la descripción a 10 ms por letra', () => {
-    const plan = typingPlan({ nombre: 'Cisne', familia: 'Anatidae', descripcion_etiqueta: 'Descripción', descripcion: 'Ave acuática.' })
+    const plan = typingPlan({ nombre: 'Cisne', habitat: 'Lagunas', descripcion_etiqueta: '¿Sabías que...?', descripcion: 'Ave acuática.' })
     expect(plan.factor).toBe(1)
     expect(plan.items.nombre.msPerChar).toBe(MS_PER_CHAR)
-    expect(plan.items.familia.msPerChar).toBe(MS_PER_CHAR)
+    expect(plan.items.habitat.msPerChar).toBe(MS_PER_CHAR)
     expect(plan.items.descripcion.msPerChar).toBe(MS_PER_CHAR_DESCRIPTION)
   })
 
@@ -129,7 +150,9 @@ describe('velocidad de la escritura', () => {
 describe('el cursor', () => {
   it('solo el último texto lo mantiene al terminar, los demás lo sueltan tras la pausa', () => {
     const plan = typingPlan(typedTexts(shortBird))
-    expect(plan.items.descripcion.hold).toBe(FINAL_CURSOR_HOLD_MS)
+    // el ultimo texto es el nombre cientifico, al final de la ficha
+    expect(plan.items.cientifico.hold).toBe(FINAL_CURSOR_HOLD_MS)
+    expect(plan.items.descripcion.hold).toBe(ELEMENT_GAP_MS)
     expect(plan.items.nombre.hold).toBe(ELEMENT_GAP_MS)
   })
 })
@@ -254,12 +277,12 @@ describe('velocidad con las 6 especies reales', () => {
     }
   })
 
-  it('los nombres y campos quedan cerca de 10 ms por letra y la descripción cerca de 4 ms', () => {
-    // sin el encabezado sobran letras y cada una va un poco mas lenta, la ficha igual termina a los 3,4 s
+  it('con los textos cortos de la ficha infantil las letras van entre 9 y 25 ms y el dato curioso 2,5 veces más rápido', () => {
+    // los textos son mas cortos que antes, cada letra va un poco mas lenta y la ficha igual termina antes de 3,5 s
     for (const bird of list) {
       const plan = typingPlan(typedTexts(bird))
       expect(plan.items.nombre.msPerChar).toBeGreaterThan(9)
-      expect(plan.items.nombre.msPerChar).toBeLessThan(11.5)
+      expect(plan.items.nombre.msPerChar).toBeLessThanOrEqual(MS_PER_CHAR)
       expect(plan.items.descripcion.msPerChar / plan.items.nombre.msPerChar).toBeCloseTo(MS_PER_CHAR_DESCRIPTION / MS_PER_CHAR, 5)
     }
   })

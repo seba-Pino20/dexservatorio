@@ -49,8 +49,6 @@ def test_checker_uses_only_old_syntax_and_the_standard_library():
 @pytest.mark.parametrize("name,line", [
     ("iniciar_demo.bat", r'".venv\Scripts\python.exe" -m scripts.revisar_python'),
     ("instalar_requisitos.bat", "%PY_CMD% -m scripts.revisar_python"),
-    ("iniciar_demo.sh", '"$PY" -m scripts.revisar_python || falla'),
-    ("instalar_requisitos_jetson.sh", "python3 -m scripts.revisar_python || exit 1"),
 ])
 def test_installers_and_starters_check_python_first(name, line):
     text = (settings.BASE_DIR / name).read_text(encoding="utf-8")

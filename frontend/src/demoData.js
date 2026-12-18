@@ -102,6 +102,8 @@ export function getDemoTracking(elapsedSeconds) {
     edad: age,
     visible: estado !== 'perdiendo',
     bbox: [x - 110, y - 70, x + 110, y + 70],
+    // como en el servidor, la especie llega solo al confirmar, el recuadro se ve cuando la ficha es la del cisne
+    clase: estado === 'analizando' ? null : DEMO_SPECIES[0].codigo_clase,
   })
   return base
 }

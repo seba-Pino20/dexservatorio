@@ -57,16 +57,18 @@ def test_seed_file_has_all_fields_and_provisional_description():
     for item in data:
         assert set(item) == set(FIELDS)
         assert all(item[field].strip() for field in FIELDS)
-        # Ya no es el texto provisional: cada especie tiene su propia descripción de 2 o 3 frases
+        # Ya no es el texto provisional: cada especie tiene su dato curioso, una frase corta en la voz del ave
         assert item["descripcion"] != DESCRIPTION
-        assert 2 <= item["descripcion"].count(". ") + 1 <= 3
+        assert item["descripcion"].startswith("¡") and item["descripcion"].endswith("!")
+        assert len(item["descripcion"].split()) <= 15
 
 
 def test_text_fields_start_with_capital_letter():
     for item in read_seed():
         for field in FIELDS:
             if field != "codigo_clase":
-                assert item[field][0].isupper(), f"{item['codigo_clase']}.{field}"
+                # los signos de apertura de la ficha infantil no cuentan, la primera letra va en mayúscula
+                assert item[field].lstrip("¡¿")[0].isupper(), f"{item['codigo_clase']}.{field}"
 
 
 def test_missing_field_gives_clear_error_and_loads_nothing(conn, tmp_path):
@@ -92,6 +94,7 @@ def test_load_script_can_run_twice_without_duplicates(tmp_path, monkeypatch):
 def test_conservation_status_matches_the_ministry_for_the_verified_species():
     # Cygnus melancoryphus, 16 proceso de clasificacion, DS 16/2020 MMA, y Scelorchilus rubecula, 14 proceso, DS 79/2018 MMA
     species = {item["codigo_clase"]: item for item in json.loads(settings.SEED_PATH.read_text(encoding="utf-8"))}
-    assert species["cisne_de_cuello_negro"]["estado_conservacion"] == "Preocupación Menor (LC)"
-    assert species["chucao"]["estado_conservacion"] == "Preocupación Menor (LC)"
+    # la ficha infantil dice Preocupación Menor (LC) con palabras simples, en la voz del ave
+    assert species["cisne_de_cuello_negro"]["estado_conservacion"] == "Por ahora no estoy en peligro"
+    assert species["chucao"]["estado_conservacion"] == "Por ahora no estoy en peligro"
     assert "NT" not in species["cisne_de_cuello_negro"]["estado_conservacion"]

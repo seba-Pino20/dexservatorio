@@ -31,6 +31,14 @@ Las seis fotos se recortaron con rembg (modelo isnet-general-use), se limpiaron 
 | Chucao | Observación 72113294 de iNaturalist (Scelorchilus rubecula), foto de Jan Ebr e Ivana Ebrová (usuario opisska) | https://www.inaturalist.org/observations/72113294 | CC BY 4.0 |
 | Fondo | "20241102 Estero Paredones 02", Aeveraal | https://commons.wikimedia.org/wiki/File:20241102_Estero_Paredones_02.jpg | CC BY 4.0 |
 
+## Versión con movimiento (demo_aves_movimiento.mp4)
+Es una variante de prueba de `demo_aves_v2.mp4`. No usa material nuevo: tiene los mismos cinco clips y, en la escena final, los mismos seis recortes y el mismo fondo de la tabla de arriba. Los cambios a ese material:
+- Las aves recorren la escena sin cruzarse y el martín pescador planea entre posaderos. El recorte se voltea al cambiar de dirección.
+- Miden el 80% de su tamaño en `demo_aves_v2.mp4`.
+- Las aves de tierra tienen sombra y las del agua, reflejo.
+
+Como incluye el clip del cisne, se comparte bajo la misma licencia, CC BY-SA 3.0, con los mismos créditos.
+
 ## Licencias
 - CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/ . Exige dar el crédito, indicar los cambios y compartir el material adaptado con la misma licencia (o una posterior compatible). La GFDL, la otra opción del clip del cisne, no se usa.
 - Creative Commons Attribution de YouTube: https://creativecommons.org/licenses/by/3.0/ . Exige dar el crédito.

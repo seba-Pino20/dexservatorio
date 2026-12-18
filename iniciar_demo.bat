@@ -3,6 +3,7 @@ setlocal EnableExtensions
 
 rem Demostracion: levanta el supervisor sin ventana y abre el navegador normal, sin modo quiosco.
 rem usa siempre data\videos\demo_aves_v2.mp4, aunque haya un origen guardado o la variable DEXSERVATORIO_VIDEO_SOURCE
+rem con DEXSERVATORIO_DEMO_ESCENA=movimiento usa en su lugar data\videos\demo_aves_movimiento.mp4, las aves se mueven
 rem y fija el tiempo por ficha en 10 s con DEXSERVATORIO_ROTACION, solo en este archivo
 rem No pide datos. Para cerrar todo: detener_demo.bat
 rem Si esta definida DEXSERVATORIO_SIN_NAVEGADOR no se abre el navegador ni se espera una tecla al fallar.
@@ -25,8 +26,15 @@ if not exist "models\modelo_aves_humedal.pt" (
     echo Falta el modelo en models\modelo_aves_humedal.pt. Copie de nuevo la carpeta completa del paquete.
     goto :fail
 )
-if not exist "data\videos\demo_aves_v2.mp4" (
-    echo Falta el video de prueba data\videos\demo_aves_v2.mp4. Copie de nuevo la carpeta completa del paquete.
+rem el video sale de config\settings.py segun DEXSERVATORIO_DEMO_ESCENA, sin la variable es demo_aves_v2.mp4
+set "DEMO_VIDEO="
+for /f "usebackq delims=" %%V in (`.venv\Scripts\python.exe -m scripts.video_demo`) do set "DEMO_VIDEO=%%V"
+if not defined DEMO_VIDEO (
+    echo Revise DEXSERVATORIO_DEMO_ESCENA, solo puede ser actual o movimiento.
+    goto :fail
+)
+if not exist "%DEMO_VIDEO%" (
+    echo Falta el video de prueba %DEMO_VIDEO%. Copie de nuevo la carpeta completa del paquete.
     goto :fail
 )
 if not exist "frontend\dist\index.html" (
@@ -62,11 +70,11 @@ if errorlevel 3 goto :open
 if errorlevel 1 goto :fail
 
 rem El video es siempre el de prueba: la variable se pisa y el supervisor ignora el origen guardado
-set "DEXSERVATORIO_VIDEO_SOURCE=data\videos\demo_aves_v2.mp4"
+set "DEXSERVATORIO_VIDEO_SOURCE=%DEMO_VIDEO%"
 set "DEXSERVATORIO_IGNORAR_ORIGEN_GUARDADO=1"
 rem en la demostracion cada ficha dura 10 s, asi las 6 aves alcanzan a salir en un pase del video
 set "DEXSERVATORIO_ROTACION=10"
-echo Origen del video: data\videos\demo_aves_v2.mp4
+echo Origen del video: %DEMO_VIDEO%
 echo Tiempo por ficha: 10 s
 
 echo Iniciando el supervisor...
