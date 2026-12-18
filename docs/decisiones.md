@@ -443,20 +443,22 @@ Plan completo en docs/plan_seguimiento.md. Aquí quedan los valores y su motivo.
 - En el video nuevo los cinco clips son los mismos cuadros de `demo_aves_v2.mp4`, y solo cambia la escena final.
   - Mismo fondo, medido sobre el video actual: escala, desplazamiento lento y desenfoque.
   - Las aves entran de a una en el mismo orden y casi en el mismo momento.
-  - Las aves recorren la pantalla sin cruzarse ni juntarse: el cisne y la tagua por el agua, y el queltehue, la loica y el chucao por el suelo. Siempre quedan 90 px o más entre los recuadros de una misma banda.
+  - El cisne y la tagua recorren el agua sin cruzarse, con 90 px o más entre ellos. En el agua no hay alto suficiente para que una pase por detrás de la otra sin taparla.
   - Por turnos al azar, camina un ave hasta un punto del espacio que le dejan sus vecinas quietas, o las dos de los extremos a la vez, o la banda entera se corre hacia un lado sin cambiar la distancia entre ellas.
+  - En el suelo, el queltehue, la loica y el chucao además intercambian lugares cruzándose. La más alta de las dos pasa por detrás, 10% más chica y más arriba, lo justo para que su borde de abajo quede sobre la cabeza de la de adelante sin que la suya entre en la franja del agua. El chucao sube 154 px y pasa entero sobre la loica. El queltehue sube 128 px, el máximo, y la de adelante le tapa parte de las patas. La profundidad sube y baja en el primer y el último 20% del cruce, antes y después de que se toquen.
+  - Un primer intento con el ave de atrás 90 px más arriba y la que iba a la izquierda siempre por detrás dejó un recuadro casi dentro del otro (95%). El chucao perdió su pista 2,2 s y se partió en 2. Con la regla actual el peor caso es 36%, y el chucao queda a lo más 0,9 s sin verse, menos que los 2 s que aguanta el seguimiento.
   - Cada tramo tiene su propia velocidad, entre 0,55 y 1,5 veces la del ave. A veces se detienen a mitad de camino o miran hacia atrás mientras esperan, y las pausas tienen largos distintos.
-  - Cada ave recorre entre 23 y 27% del ancho. Más no cabe sin cruzarse: en el suelo, las tres aves miden juntas unos 655 px de los 1240 de la banda.
+  - Con los cruces, las aves del suelo recorren entre 69 y 72% del ancho (sin cruces eran 23 a 27%).
   - El martín pescador planea sin aleteo entre posaderos: los arbustos de la orilla derecha y distintos puntos de la orilla del fondo, a lo ancho de la pantalla (63% del ancho). Por la orilla del fondo va siempre por arriba de las aves de agua, y entre el arbusto y la orilla sube o baja en vertical a la derecha del agua, así que nunca las tapa.
-  - Entre varias semillas de los recorridos se eligió la 29, en la que el ave del agua o del suelo que menos se mueve recorre más.
+  - Entre varias semillas de los recorridos se eligió la 44, con 5 cruces y la que más hace recorrer al ave del suelo que menos se mueve.
   - Se probó que las aves intercambiaran lugares, pasando una por detrás de otra, y se descartó. Al cruzarse, una tapa a la otra y el seguimiento de la app se confunde: el chucao quedó con su recuadro sobre el queltehue 1124 cuadros, el queltehue perdió su pista 1188 cuadros y la tagua y la loica se partieron en 3 pistas cada una. En la demostración eso se vería como una ficha que encuadra al ave equivocada.
   - Solo hay traslación y un leve balanceo, sin aleteo, y el recorte se voltea al cambiar de dirección.
-  - Las aves miden el 80% de su tamaño en `demo_aves_v2.mp4`. Así la más chica mide 14,5% del ancho del cuadro según el modelo, sobre el 12% pedido.
+  - Las aves miden el 80% de su tamaño en `demo_aves_v2.mp4`. Así la más chica, el queltehue mientras pasa por detrás, mide 12,9% del ancho del cuadro según el modelo, sobre el 12% pedido.
 - Validado con el detector y el seguimiento de la app (umbral 0,70):
-  - Cada especie se detecta en todos los cuadros desde que entra, salvo 1 o 2 cuadros sueltos por especie que el seguimiento cubre sin perder la pista. La confianza promedio está entre 0,93 y 0,95.
+  - Cada especie mantiene una sola pista, sin especie equivocada. Las bajas bajo el umbral duran a lo más 0,6 s (el cisne cerca del segundo 34, sin cruzarse con nadie, y el chucao en sus cruces), menos que los 2 s que aguanta el seguimiento. La confianza promedio está entre 0,93 y 0,95.
   - Cada una se confirma 2,0 s después de su primera detección, con una sola pista y sin especies equivocadas.
-  - Los recuadros nunca se tocan.
-  - En el programa corriendo, el recuadro sigue al ave de la ficha con una diferencia máxima de 9 px.
+  - Los recuadros solo se tocan durante los cruces del suelo, con a lo más 36% del recuadro más chico cubierto.
+  - En el programa corriendo, el recuadro sigue al ave de la ficha con una diferencia máxima de 15 px.
 - `DEXSERVATORIO_DEMO_ESCENA` elige el video, con `actual` como predeterminado. La lee `scripts/video_demo.py` desde `config/settings.py`, y la usan `iniciar_demo.bat` y `iniciar_demo.sh`.
 - Versión publicada solo para Windows: se quitaron los archivos de Linux y del Jetson (los `.sh`, `scripts/linux`, `docker`, `requirements-jetson*.txt`, `docs/jetson.md`, el exportador a TensorRT y el empaquetador de Linux), y también `iniciar_red.bat`, `limpiar_demo.bat`, `scripts/empaquetar.bat` y el arranque automático en modo quiosco (`instalar_tarea.ps1`, `quitar_tarea.ps1` y `navegador_quiosco.py`). En la raíz quedan `instalar_requisitos.bat`, `instalar_requisitos_cpu.bat`, `iniciar_demo.bat` y `detener_demo.bat`. Las notas anteriores de este archivo mencionan esos archivos porque son el registro de cómo se llegó aquí. Dentro de los módulos compartidos quedan pequeñas ramas para Linux y el Jetson, que en Windows no se usan.
 

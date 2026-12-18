@@ -33,7 +33,7 @@ Las seis fotos se recortaron con rembg (modelo isnet-general-use), se limpiaron 
 
 ## Versión con movimiento (demo_aves_movimiento.mp4)
 Es una variante de prueba de `demo_aves_v2.mp4`. No usa material nuevo: tiene los mismos cinco clips y, en la escena final, los mismos seis recortes y el mismo fondo de la tabla de arriba. Los cambios a ese material:
-- Las aves recorren la escena sin cruzarse y el martín pescador planea entre posaderos. El recorte se voltea al cambiar de dirección.
+- Las aves recorren la escena, las del suelo intercambian lugares cruzándose y el martín pescador planea entre posaderos. El recorte se voltea al cambiar de dirección.
 - Miden el 80% de su tamaño en `demo_aves_v2.mp4`.
 - Las aves de tierra tienen sombra y las del agua, reflejo.
 

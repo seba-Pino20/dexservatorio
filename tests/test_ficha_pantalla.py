@@ -21,6 +21,7 @@ import uvicorn
 from backend.api.app import create_app
 from backend.db.connection import connect, create_tables
 from backend.db.semilla import load_species
+from backend.procesos import kill_tree
 from config import settings
 
 EDGE_CANDIDATES = (
@@ -224,10 +225,34 @@ def screen(tmp_path_factory):
         cdp.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
         yield cdp, pipeline, f"http://127.0.0.1:{port}/"
     finally:
-        browser.terminate()
-        browser.wait(10)
+        # edge sin ventana se vuelve a lanzar a si mismo y no todos sus procesos quedan como hijos, se cierra el arbol
+        # y ademas todo proceso que use la carpeta de perfil de esta prueba, asi no queda ninguno corriendo
+        kill_tree(browser.pid)
+        close_profile(folder / "perfil")
         server.should_exit = True
         thread.join(10)
+
+
+def close_profile(profile):
+    import psutil
+
+    marker = str(profile).lower()
+    for _ in range(20):
+        left = []
+        for process in psutil.process_iter(["name", "cmdline"]):
+            try:
+                if "msedge" in (process.info["name"] or "").lower() and marker in " ".join(process.info["cmdline"] or []).lower():
+                    left.append(process)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        if not left:
+            return
+        for process in left:
+            try:
+                process.kill()
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+        time.sleep(0.2)
 
 
 def species_list():
