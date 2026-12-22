@@ -1,6 +1,6 @@
 # Interfaz web (Frontend)
 
-Interfaz React generada con Vite en la carpeta `frontend/`. Está pensada para una pantalla grande no táctil: muestra el video a pantalla completa, oculta el cursor y despliega una ficha educativa a la derecha que rota sola entre las aves detectadas.
+Interfaz React generada con Vite en la carpeta `frontend/`. Está pensada para una pantalla grande no táctil: muestra el video a pantalla completa, oculta el cursor tras 3 s sin mover el mouse y despliega una ficha educativa a la derecha. Con una sola ave la ficha queda fija, y con 2 o más aves salen de a una en el modo desfile, unos 6,8 s cada ficha, y la vuelta se repite mientras sigan varias a la vista (ver «Modo desfile»).
 
 ## Requisitos
 - Solo para modificar la interfaz: Node.js 22.19 (probado con npm 10.9.3). Para ejecutar el programa no hace falta, porque la interfaz viene compilada en `frontend/dist`.
@@ -13,7 +13,7 @@ cd frontend
 npm install
 ```
 
-Las pruebas de la interfaz (Vitest) están junto a cada archivo de `src`, con el nombre `*.test.js`, y se corren con `npm test` dentro de `frontend`.
+Las pruebas de la interfaz (Vitest) no están en este repositorio: `carousel.test.js` y las demás pruebas de la interfaz se movieron a la carpeta de respaldo de desarrollo `Dexservatorio_respaldo_dev`, con la misma ruta (`frontend/src`). Para volver a correrlas se devuelven con el comando del `LEEME_RESTAURAR.txt` del respaldo y se ejecuta `npm test`. Verifican la rotación cada `N` segundos, la estabilidad con una sola ave, el cambio inmediato cuando el ave activa sale de la lista, el recorrido de las 6 especies del modo demostración y, para el recuadro, el margen, las esquinas, el suavizado, el punto de salida del trazo, la escala de `object-fit: contain`, el retraso de 0,4 s, los fundidos y el estado de cada pista. También está ahí `desfile.test.js`, con las pruebas del modo desfile. La última corrida, con las pruebas copiadas al repositorio solo para correrlas y borradas después, dio 226 pruebas aprobadas en 9 archivos. Sin esos archivos, `npm test` responde que no encuentra pruebas.
 
 ## Ejecución en un solo servidor (producción)
 1. Compilar la interfaz (sin `VITE_MODO_DEMO`):
@@ -67,7 +67,7 @@ Los valores están juntos, con comentarios, al principio de `frontend/src/recuad
 | `BOX_RADIUS_RATIO` | 0,2 | Radio de las esquinas, como fracción del lado menor del recuadro. |
 | `BOX_RADIUS_MIN_PX` y `BOX_RADIUS_MAX_PX` | 10 y 30 | Límites del radio. Nunca pasa de la mitad del lado menor. |
 | `BOX_STROKE_PX` | 3 | Grosor del trazo de color. |
-| `BOX_COLOR` | `#8ee8ff` | Color del recuadro confirmado, de su destello y del trazo hasta la ficha. Es el mismo `--accent` de `index.css` y una prueba revisa que coincidan. Es el único lugar donde se define. |
+| `BOX_COLOR` | `#00b6dd` | Color del recuadro confirmado, de su destello y del trazo hasta la ficha. Es el mismo `--accent` de `index.css` y una prueba revisa que coincidan. Es el único lugar donde se define. |
 | `BOX_UNDER_STROKE_PX` y `BOX_UNDER_OPACITY` | 7 y 0,4 | Grosor y opacidad del contorno oscuro que va debajo, para que se lea sobre cualquier fondo. |
 | `BOX_EDGE_PX` y `BOX_EDGE_OPACITY` | 1 y 0,85 | Borde oscuro muy fino a cada lado del trazo, para que el cian se lea sobre cielos claros. |
 | `BOX_GLOW_PX` y `BOX_GLOW_COLOR` | 4 y blanco translúcido | Brillo suave en el borde. |
@@ -122,17 +122,33 @@ Cuando aparece un ave, la ficha se descubre de arriba hacia abajo con un barrido
 - **Cámara lenta**: `?lento=4` alarga también el barrido, la escritura, el cursor, y el fundido de la foto.
 - Es solo CSS y JavaScript, sin dependencias nuevas.
 
+## Modo desfile (varias aves a la vista)
+Con 2 o más aves a la vista al mismo tiempo, la ficha pasa a un modo desfile: las aves salen una por una, cada una con su ficha. Al irse la última ficha entra directo la de la primera ave y la vuelta se repite, mientras sigan varias a la vista. No hay pantalla de resumen. Con una sola ave todo queda como antes, sin desfile ni indicador, y sin aves se ve «Observa el humedal».
+
+- **Cada turno**: el recuadro de esa especie se ve en el video (es el filtro de siempre, solo se dibuja la especie de la ficha) con el destello de confirmación, el trazo viajero sale de su recuadro hasta la ficha, y la ficha entra con el barrido, la foto y la escritura de siempre. Al cumplirse el tiempo, la ficha se va con un fundido y un leve descenso de 300 ms (`ficha-out`) y recién al terminar entra la siguiente.
+- **Recuadro de donde sale el trazo**: la pista confirmada más grande de la especie y, a igual tamaño, la más antigua (`pickParadeFrame`). Si no hay recuadro de esa especie, o hay otra secuencia en curso, la ficha entra sin trazo.
+- **Orden**: el de llegada, que es el momento en que el ave aparece por primera vez en `/api/aves`. Si llegan varias en la misma respuesta, se ordenan como vienen en la lista. El orden no cambia cuando la API refresca.
+- **Aves que entran y salen**: una ave nueva se agrega al final y no interrumpe a la actual. Si sale otra ave, se quita del ciclo sin cortar la ficha. Si sale justo la que se muestra, su ficha se va con la transición normal y entra la que le seguía.
+- **Tiempo por ave**: 6 s desde que llega el trazo (`PARADE_DWELL_MS`), más los 0,47 s del trazo y los 0,3 s de la salida, unos 6,8 s por turno. No usa `rotation_seconds`, que sigue siendo el del carrusel de una sola ave. Nunca baja de la llegada del trazo más el barrido, la escritura completa y el cursor final (`PARADE_FLOOR_MS`, 4570 ms), y como en el carrusel no se cambia mientras la ficha se está escribiendo.
+- **Fin de la vuelta**: después de la última ave entra la primera con la misma transición de siempre y el indicador vuelve a «1 de N». Si una ave llegó a mitad de la vuelta, sale antes de volver a la primera.
+- **Indicador**: debajo de la ficha, en la fila del nombre científico (que pasa a la izquierda), un punto por ave con el actual más grande y en cian, y el texto «2 de 5». El texto no depende del color y un lector de pantalla lo anuncia. Sin desfile el indicador sigue en la página pero oculto, porque agregar o quitar un elemento del panel hace que el navegador reinicie el paisaje de la foto (el marco es un contenedor con unidades `cqh`).
+- **Movimiento reducido**: sin trazo ni desplazamiento, la ficha que sale y la que entra solo hacen un fundido.
+- **Cámara lenta**: `?lento=4` alarga también el tiempo por ave y la salida de la ficha.
+- **Sin servidor**: en modo demostración, `?desfile=5` en la dirección simula 5 aves a la vista con su pista confirmada (sirve de 2 a 6). Sin el parámetro el modo demostración es el de siempre.
+- Lógica pura en `src/desfile.js` (`createParadeState`, `updateParadeBirds`, `nextParadeBird`, `isParadeActive`, `paradeProgress`), sin React y sin reloj propio: el tiempo entra por parámetro. Los ajustes van al principio del archivo: `PARADE_MIN_BIRDS` (2), `PARADE_DWELL_MS` (6000), `FICHA_OUT_MS` (300) y `PARADE_TICK_MS` (50, cada cuánto se revisa si toca cambiar). `App.jsx` usa `carousel.js` con 0 o 1 ave y `desfile.js` con 2 o más.
+- Medido con el programa real, `demo_aves_v2.mp4` y 10 s por ficha, en la escena final con las 6 especies: el desfile se encendió con la segunda ave, pasaron las 6 en orden de llegada y volvió al cisne. Cada cambio tardó unos 0,35 s de salida y 0,47 s de trazo hasta que la ficha empezó a entrar, y cada ficha terminó de escribirse antes de irse.
+
 ## Dos paneles
 A pedido del profesor tras la predefensa, la pantalla se divide en dos columnas: el video a la izquierda y la ficha fija a la derecha. La ficha ya no tapa el video ni cambia de lado.
 
 - El panel de la ficha mide cerca del 27% del ancho (`--panel-width: clamp(20rem, 27vw, 34rem)`), unos 518 px en 1920x1080 y unos 369 px en 1366x768, y siempre está visible, así el video no cambia de tamaño cuando aparece o se va un ave.
 - El video se muestra completo con `object-fit: contain`, con franjas oscuras arriba y abajo. Con `cover`, en una columna más angosta que 16:9 se recortaban los costados, justo donde pueden estar las aves. Los recuadros se calculan sobre el área del video y no sobre toda la ventana.
 - El nombre común es el texto más grande (5vh: 54 px en 1080p y 38,4 px en 768p). Los tamaños crecen con la altura de la pantalla (`clamp` con `vh`).
-- Sin aves, el panel muestra "Observa el humedal" y "Cuando aparezca un ave, aquí verás quién es." (`EMPTY_TITLE` y `EMPTY_TEXT` en `ficha.js`). El mensaje aparece cuando la ficha terminó de irse (300 ms de espera) y se oculta al instante cuando llega un ave, así los dos textos nunca se ven encima.
+- Sin aves, el panel muestra "Observa el humedal" y "Cuando aparezca un ave, aquí verás quién es." (`EMPTY_TITLE` y `EMPTY_TEXT` en `ficha.js`). El mensaje aparece cuando la ficha terminó de irse (300 ms de espera) y se oculta al instante cuando llega un ave, así los dos textos nunca se ven encima. Si el ave llega por una confirmación, el mensaje sigue a la vista mientras la ficha espera el trazo (unos 0,5 s) y se oculta cuando la ficha entra (`showsEmptyMessage` en `ficha.js`). En el cambio de ave del desfile no aparece, porque hay aves a la vista.
 - Margen y tarjetas: hay un margen alrededor de toda la pantalla (`--screen-margin`) y un espacio entre los paneles (`--panel-gap`), los dos con `clamp` y `vh`. El video y la ficha son tarjetas con borde de 2 px y esquinas apenas redondeadas. El video tiene su propio fondo negro, así las franjas de arriba y abajo se ven como parte del video. En el centro del espacio va una línea celeste (`--accent`, el mismo de los bordes y las etiquetas de la ficha) de al menos 3 px y 4 px en 1080p. El recuadro del ave confirmada usa el mismo cian, así la pantalla tiene una sola paleta.
 - Como el área del video ya no empieza en la esquina de la ventana, el recuadro que dispara el trazo hacia la ficha se lleva a coordenadas de la ventana con `toWindowRect` antes de dibujar el destello y el trazo.
 - La miniatura solo usa el alto que sobra, así el nombre, los datos y la descripción se leen completos.
-- En teléfono vertical (con `DEXSERVATORIO_RED=1`) el video va arriba y la ficha abajo. En teléfono horizontal se quita la miniatura y los datos van en dos columnas.
+- En teléfono vertical (modo red) el video va arriba y la ficha abajo. En teléfono horizontal se quita la miniatura y los datos van en dos columnas.
 
 Medido el 2026-12-11 en el navegador con `demo_aves_v2.mp4`:
 
@@ -153,7 +169,7 @@ La ficha se adapta a la altura y al formato de la pantalla con reglas de `src/in
 - Medido con la descripción más larga (190 caracteres) y el nombre más largo (Martín Pescador Grande) en los 5 tamaños: en todos la descripción se vio completa y sin desplazamiento, con la ficha dentro de la pantalla.
 
 ## Recuadro de seguimiento
-Sobre el video se dibuja un rectángulo de esquinas redondeadas por cada ave que el servidor está siguiendo, con el recuadro que ya llega por `/api/seguimiento` y un margen del 6% (mínimo 8 px). Tiene un trazo fino de 3 px con un borde oscuro de 1 px pegado a cada lado (opacidad 0,85), un contorno oscuro más ancho debajo (7 px, opacidad 0,4) y un brillo suave en el borde, con uniones redondeadas. Aparece cuando la pista lleva 0,4 s de vida, con un fundido de entrada de 150 ms, para no marcar detecciones sueltas que desaparecen enseguida. Mientras se analiza es blanco. A los 2 s pasa en 250 ms al cian de los acentos de la ficha (`#8ee8ff`) y aparece la ficha. El destello y el trazo hasta la ficha usan el mismo color. Si el ave se va antes, se desvanece en 300 ms.
+Sobre el video se dibuja un rectángulo de esquinas redondeadas por cada ave que el servidor está siguiendo, con el recuadro que ya llega por `/api/seguimiento` y un margen del 6% (mínimo 8 px). Tiene un trazo fino de 3 px con un borde oscuro de 1 px pegado a cada lado (opacidad 0,85), un contorno oscuro más ancho debajo (7 px, opacidad 0,4) y un brillo suave en el borde, con uniones redondeadas. Aparece cuando la pista lleva 0,4 s de vida, con un fundido de entrada de 150 ms, para no marcar detecciones sueltas que desaparecen enseguida. Mientras se analiza es blanco. A los 2 s pasa en 250 ms al turquesa de marca del parque (`#00b6dd`) y aparece la ficha. El destello y el trazo hasta la ficha usan el mismo color. Si el ave se va antes, se desvanece en 300 ms.
 
 - **Solo el ave de la ficha**: con una ficha abierta, el recuadro se dibuja solo sobre las aves de esa especie (en todos sus individuos). Cuando el carrusel cambia la ficha, el recuadro pasa a la nueva especie en el mismo cuadro de animación, porque se filtra en el mismo render (`visibleFrames` en `recuadro.js`). Una pista que todavía se analiza no tiene especie y no se dibuja mientras haya ficha. Sin ficha abierta se dibujan todas las pistas, con el blanco del análisis y la confirmación que abre la primera ficha. El seguimiento, el suavizado y el registro siguen para todas las aves, solo cambia lo que se dibuja. Si el ave de la ficha sale del cuadro, su recuadro se desvanece y no se encuadra otra especie hasta que cambia la ficha.
 
@@ -163,6 +179,13 @@ Sobre el video se dibuja un rectángulo de esquinas redondeadas por cada ave que
 - El video se muestra completo con `object-fit: contain` en su columna. La posición del ave se calcula con la misma escala y las mismas franjas, así que el recuadro sigue sobre el ave en cualquier tamaño de pantalla.
 - En modo demostración (`VITE_MODO_DEMO=true`) no hay servidor: `demoData.js` entrega un seguimiento de mentira con un ciclo de 9 s (2 s analizando, 4 s confirmada, un momento perdiéndose y un rato sin ave).
 
+## Cursor del mouse
+- El cursor se ve mientras se mueve el mouse y se oculta solo tras 3 s sin moverlo (`CURSOR_IDLE_MS` en `cursor.js`). Vuelve a aparecer con el mínimo movimiento.
+- `cursor.js` pone o quita la clase `cursor-hidden` en el elemento raíz, y `index.css` oculta el cursor con esa clase. Al abrir la página parte oculto, así el quiosco no muestra un cursor suelto.
+- Solo cuenta un movimiento si cambió la posición en pantalla. Chromium manda `mousemove` falsos cuando la página cambia bajo un mouse quieto, y con la ficha animada el cursor no se ocultaría nunca.
+- Usa un solo temporizador aunque lleguen muchos eventos. El tiempo no se multiplica con `?lento`, porque no es una animación.
+- `/admin` y `/estadisticas` no cargan `index.css` ni `cursor.js` y muestran el cursor normal.
+
 ## Contador de FPS
 - Arriba a la derecha del video hay un texto chico, por ejemplo `FPS 27,4`, con fondo oscuro semitransparente y letra de 2,6vh (unos 28 px en 1080p).
 - Son los cuadros por segundo que termina el detector en el servidor, promedio del último segundo, no los que dibuja el navegador. Llega en `fps_informativo` de `/api/aves`, que la página ya consulta cada 1 segundo. Sin dato, o sin conexión, muestra `FPS --`.
@@ -171,13 +194,19 @@ Sobre el video se dibuja un rectángulo de esquinas redondeadas por cada ave que
 - Con un archivo de video, el servidor lo reproduce a su velocidad original (30 cuadros por segundo en la demo), así que el contador no pasa de unos 30 aunque la GPU alcance más.
 
 ## Estructura principal
-- `src/carousel.js`: estado del carrusel, elección de la siguiente ave y temporizador de rotación.
+- `src/carousel.js`: estado del carrusel, elección de la siguiente ave y temporizador de rotación. Se usa con 0 o 1 ave.
+- `src/desfile.js` y `src/ParadeIndicator.jsx`: modo desfile con 2 o más aves y su indicador «2 de 5».
 - `src/BirdModal.jsx`: la ficha para niños pequeños, con el nombre en un cartel, la foto con su globo, tres datos, el dato curioso y el nombre científico. La ficha no muestra la confianza ni la hora.
 - `src/FichaDibujos.jsx`: los íconos SVG de la ficha y el paisaje en movimiento. Los dibujos del paisaje están en `src/paisaje/`.
-- `src/demoData.js`: datos simulados de las 6 especies para `VITE_MODO_DEMO=true`.
+- `src/demoData.js`: datos simulados de las 6 especies para `VITE_MODO_DEMO=true`, y con `?desfile=N` un desfile de prueba con N aves a la vista.
 - `src/recuadro.js`: lógica pura del recuadro (margen, esquinas, suavizado, borde del rectángulo para el trazo, escala de `object-fit: contain`, desvanecimiento y estado de cada pista), sin React.
 - `src/TrackingBox.jsx`: capa SVG sobre el video con un rectángulo redondeado por ave. Se alimenta del canal `/api/seguimiento` (SSE) y, en modo demostración, de un seguimiento de mentira de `demoData.js`.
-- `src/App.jsx`: pantalla completa, consulta a `/api/aves` cada 1 segundo (y de inmediato cuando el recuadro confirma un ave) y aviso `"Sin conexión con el servidor"` si falla.
+- `src/App.jsx`: pantalla completa, consulta a `/api/aves` cada 1 segundo (y de inmediato cuando el recuadro confirma un ave) y aviso `"Sin conexión con el servidor"` si pasa un tiempo sin respuesta.
+- `src/conexion.js`: lógica pura de la conexión y de la vigilancia del panel, con los tiempos agrupados al inicio:
+  - `FETCH_TIMEOUT_MS` (2500): máximo que espera cada pedido a `/api/aves`. Nunca hay dos pedidos a la vez, así un pedido colgado no ocupa más conexiones del navegador.
+  - `OFFLINE_AFTER_MS` (5000): sin una respuesta buena en ese tiempo aparece «Sin conexión» y el panel queda sin aves, con «Observa el humedal». Cuenta igual si los pedidos fallan o si quedan colgados.
+  - Al volver la conexión se abren de nuevo el video y el canal de seguimiento (`/api/seguimiento`), que pudieron quedar colgados. El recuadro vuelve a dibujarse desde cero.
+  - `EMPTY_PANEL_LIMIT_MS` (10000, con el factor de cámara lenta): si el panel pasa ese tiempo sin ficha y sin mensaje, se vacía la lista y el panel se vuelve a montar con «Observa el humedal». Se revisa cada `PANEL_CHECK_MS` (1000).
 - `src/fps.js` y `src/FpsCounter.jsx`: formato del contador de FPS, la tecla F y `?fps=0`.
 - `src/index.css`: estilos de alto contraste (mayor a 4,5:1), tipografía del sistema y transición suave del panel.
 

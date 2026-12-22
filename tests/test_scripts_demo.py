@@ -6,15 +6,18 @@ from pathlib import Path
 import pytest
 
 from config import settings
+from scripts import ip_local
 
 SCRIPTS = settings.BASE_DIR / "scripts"
-ROOT_BATS = {"iniciar_demo.bat", "instalar_requisitos.bat", "instalar_requisitos_cpu.bat", "detener_demo.bat"}
+ROOT_BATS = {"iniciar_demo.bat", "iniciar_red.bat", "instalar_requisitos.bat", "instalar_requisitos_cpu.bat", "detener_demo.bat",
+             "limpiar_demo.bat"}
 
 
 def bat_path(name):
     # Los 4 .bat de uso diario están en la raíz del proyecto, el resto en scripts
     return (settings.BASE_DIR if name in ROOT_BATS else SCRIPTS) / name
-NAMES = ["iniciar_demo.bat", "instalar_requisitos.bat", "instalar_requisitos_cpu.bat", "detener_demo.bat"]
+NAMES = ["iniciar_demo.bat", "iniciar_red.bat", "instalar_requisitos.bat", "instalar_requisitos_cpu.bat", "detener_demo.bat",
+         "empaquetar.bat", "limpiar_demo.bat"]
 
 
 def read(name):
@@ -36,7 +39,7 @@ def test_scripts_do_not_touch_tasks_or_automatic_logon(name):
         assert word not in text
 
 
-@pytest.mark.parametrize("name", ["iniciar_demo.bat", "instalar_requisitos.bat"])
+@pytest.mark.parametrize("name", ["iniciar_demo.bat", "iniciar_red.bat", "instalar_requisitos.bat", "empaquetar.bat"])
 def test_scripts_never_ask_for_data_and_every_pause_can_be_skipped(name):
     text = read(name).lower()
     assert "set /p" not in text
@@ -45,6 +48,12 @@ def test_scripts_never_ask_for_data_and_every_pause_can_be_skipped(name):
 
 
 # --- iniciar_demo.bat ---
+
+def test_demo_runs_the_supervisor_without_window_and_opens_the_normal_browser():
+    text = read("iniciar_demo.bat")
+    assert 'start "" ".venv\\Scripts\\pythonw.exe" -m scripts.supervisor' in text
+    assert 'start "" "http://127.0.0.1:%APP_PORT%/"' in text
+    assert "--kiosk" not in text and "navegador_quiosco" not in text and "msedge" not in text.lower()
 
 
 def test_demo_reads_the_port_from_settings_and_has_no_other_addresses():
@@ -62,7 +71,7 @@ def test_demo_checks_the_database_from_settings_not_from_a_fixed_path():
 
 def test_demo_always_uses_the_test_video_and_ignores_the_saved_origin():
     text = read("iniciar_demo.bat")
-    # el video lo elige config/settings.py segun DEXSERVATORIO_DEMO_ESCENA, sin la variable es demo_aves_v2.mp4
+    # el video lo elige config/settings.py segun DEXSERVATORIO_DEMO_ESCENA, sin la variable es demo_aves_desfile.mp4
     assert "-m scripts.video_demo" in text
     assert 'set "DEXSERVATORIO_VIDEO_SOURCE=%DEMO_VIDEO%"' in text
     assert text.index("scripts.video_demo") < text.index("DEXSERVATORIO_VIDEO_SOURCE=")
@@ -99,6 +108,31 @@ def test_demo_does_not_enable_the_network_mode():
 
 
 # --- iniciar_red.bat ---
+
+def test_network_script_enables_the_network_mode_and_reuses_the_demo():
+    text = read("iniciar_red.bat")
+    assert f'set "{settings.NETWORK_ENV}=1"' in text
+    assert 'call "%~dp0iniciar_demo.bat"' in text
+    assert text.index(f'set "{settings.NETWORK_ENV}=1"') < text.index('call "%~dp0iniciar_demo.bat"')
+
+
+def test_network_script_warns_about_exposure_and_the_firewall_before_starting():
+    text = read("iniciar_red.bat").lower()
+    start = text.index('call "%~dp0iniciar_demo.bat"')
+    warning = text[:start]
+    assert "sin contrasena" in warning and "firewall" in warning and "red local" in warning
+
+
+def test_network_script_shows_the_address_with_the_port_from_settings():
+    text = read("iniciar_red.bat")
+    assert "scripts.ip_local" in text and "settings.PORT" in text
+    assert "http://%%A:%APP_PORT%" in text
+    assert not re.search(r"APP_PORT=\d", text)
+
+
+def test_network_script_only_prints_addresses_that_answer():
+    text = read("iniciar_red.bat")
+    assert text.index("curl.exe") < text.index("Abra esto en el telefono")
 
 
 # --- instalar_requisitos.bat y su atajo instalar_requisitos_cpu.bat ---
@@ -257,6 +291,19 @@ def test_installer_removes_every_file_that_the_plan_writes(tmp_path):
     assert written and written <= deleted, written - deleted
 
 
+def test_installer_cleanup_really_removes_the_plan_folder(tmp_path):
+    # se ejecuta el bloque :cleanup del .bat sobre una carpeta con lo que deja preparar_instalacion
+    from scripts import preparar_instalacion as prep
+
+    plan = tmp_path / "plan con espacios"
+    prep.prepare(plan, forced="cpu", internet=lambda urls: True, venv_check=lambda: None, out=lambda line: None)
+    block = read("instalar_requisitos.bat").split("\r\n:cleanup\r\n", 1)[1].split("exit /b", 1)[0]
+    script = tmp_path / "limpiar.cmd"
+    script.write_bytes(("@echo off\r\nset \"PLAN_DIR=%s\"\r\n" % plan + block + "exit /b 0\r\n").encode("ascii"))
+    result = subprocess.run(["cmd", "/c", str(script)], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0 and not plan.exists(), result.stdout + result.stderr
+
+
 @pytest.mark.parametrize("forced", ["/cpu", "/gpu"])
 def test_installer_leaves_no_temporary_folder_when_it_stops(installer_copy, tmp_path, forced):
     import sys
@@ -278,6 +325,100 @@ def test_installer_only_removes_the_temporary_folder_it_created():
 
 # --- empaquetar.bat ---
 
+def test_packaging_never_deletes_and_stops_if_the_destination_exists():
+    text = read("empaquetar.bat").lower()
+    code = "\n".join(line for line in text.splitlines() if not line.startswith("rem"))
+    assert not re.search(r"^\s*(del|rmdir|rd|erase|move)\b", code, re.MULTILINE)
+    for word in ("remove-item", "/mir", "/purge"):
+        assert word not in code
+    assert 'if exist "%dest%"' in code
+
+
+def test_packaging_does_not_take_node_git_tests_or_backups():
+    text = read("empaquetar.bat")
+    code = "\n".join(line for line in text.splitlines() if not line.lower().startswith("rem"))
+    for name in ("node_modules", ".git", "tests", "requirements-dev", "pytest.ini", "respaldos", "frontend\\src"):
+        assert name not in code
+    assert 'robocopy "frontend\\dist"' in code and "demo_aves_desfile.mp4" in code and "demo_aves_v2.mp4" in code and "CREDITOS.md" in code and "cisne.mp4" not in code and "modelo_aves_humedal.pt" in code
+
+
+def test_packaging_creates_the_database_from_the_seed_and_checks_it():
+    text = read("empaquetar.bat")
+    assert "scripts.cargar_semilla" in text and "(e, a) == (6, 0)" in text
+    assert "data\\dexservatorio.db\" \"%DEST%" not in text  # nunca copia la base de trabajo
+
+
+@pytest.fixture
+def package(tmp_path):
+    needed = [settings.MODEL_PATH, settings.BASE_DIR / "data" / "videos" / "demo_aves_v2.mp4",
+              settings.BASE_DIR / "data" / "videos" / "demo_aves_desfile.mp4",
+              settings.BASE_DIR / "data" / "videos" / "CREDITOS.md", settings.FRONTEND_DIST_DIR / "index.html"]
+    if not all(path.is_file() for path in needed):
+        pytest.skip("faltan el modelo, el video de prueba o la interfaz compilada")
+    destination = tmp_path / "paquete"
+    env = {key: value for key, value in os.environ.items() if key != settings.DB_PATH_ENV}
+    env["DEXSERVATORIO_SIN_NAVEGADOR"] = "1"
+    result = subprocess.run(["cmd", "/c", str(bat_path("empaquetar.bat")), str(destination)], cwd=settings.BASE_DIR,
+                            env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300)
+    return destination, result
+
+
+def test_the_package_has_what_is_needed_and_nothing_else(package):
+    destination, result = package
+    assert result.returncode == 0, result.stdout + result.stderr
+    for relative in ("frontend/dist/index.html", "frontend/dist/admin.html", "models/modelo_aves_humedal.pt", "data/videos/demo_aves_v2.mp4", "data/videos/demo_aves_desfile.mp4", "data/videos/CREDITOS.md",
+                     "data/dexservatorio.db", "data/semilla_especies.json", "data/clases_modelo.json",
+                     "requirements.txt", "README.md", "LEEME.txt", "iniciar_demo.bat",
+                     "iniciar_red.bat", "instalar_requisitos.bat", "instalar_requisitos_cpu.bat", "detener_demo.bat",
+                     "limpiar_demo.bat", "scripts/limpiar_demo.py", "scripts/preparar_instalacion.py", "backend/api/app.py", "config/settings.py", "docs/instalacion.md"):
+        assert (destination / relative).is_file(), relative
+    for relative in (".git", "tests", ".venv", "frontend/node_modules", "frontend/src", "requirements-dev.txt",
+                     "pytest.ini", "data/dataset", "scripts/instalar_tarea.ps1", "scripts/quitar_tarea.ps1", "scripts/empaquetar.bat",
+                     "scripts/iniciar_demo.bat", "data/videos/cisne.mp4"):
+        assert not (destination / relative).exists(), relative
+    assert not list(destination.rglob("__pycache__"))
+
+
+def readme_package_line(destination, label):
+    # la linea de la seccion de archivos de cada paquete que empieza con label, por ejemplo Paquete de Windows
+    import re
+    text = (destination / "README.md").read_text(encoding="utf-8")
+    assert "## Archivos de cada paquete" in text and "empaquetar.bat" not in text
+    line = next(line for line in text.splitlines() if line.startswith("- " + label))
+    return re.findall(r"`([^`]+\.(?:bat|sh))`", line)
+
+
+def test_the_package_readme_lists_the_windows_files_that_really_come(package):
+    destination, result = package
+    assert result.returncode == 0
+    names = readme_package_line(destination, "Paquete de Windows")
+    assert names and all(name.endswith(".bat") and (destination / name).is_file() for name in names), names
+    assert sorted(path.name for path in destination.glob("*.bat")) == sorted(names)
+
+
+def test_the_package_database_is_clean(package):
+    import sqlite3
+    destination, _ = package
+    # con wal, la base del paquete no debe llevar archivos -wal ni -shm sobrantes
+    assert sorted(path.name for path in (destination / "data").glob("dexservatorio.db*")) == ["dexservatorio.db"]
+    conn = sqlite3.connect(destination / "data" / "dexservatorio.db")
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM especie").fetchone()[0] == 6
+        assert conn.execute("SELECT COUNT(*) FROM avistamiento_log").fetchone()[0] == 0
+    finally:
+        conn.close()
+
+
+def test_packaging_refuses_an_existing_destination_and_leaves_it_alone(tmp_path):
+    destination = tmp_path / "ya_existe"
+    destination.mkdir()
+    (destination / "mio.txt").write_text("no tocar", encoding="utf-8")
+    env = {**os.environ, "DEXSERVATORIO_SIN_NAVEGADOR": "1"}
+    result = subprocess.run(["cmd", "/c", str(bat_path("empaquetar.bat")), str(destination)], cwd=settings.BASE_DIR,
+                            env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+    assert result.returncode == 1 and "ya existe" in result.stdout
+    assert [path.name for path in destination.iterdir()] == ["mio.txt"]
+
 
 # --- detener_demo.bat ---
 
@@ -294,14 +435,43 @@ def addresses_from(*texts):
     return lambda host, port, family: [(family, 1, 6, "", (text, 0)) for text in texts]
 
 
+def test_ip_local_drops_loopback_link_local_and_unspecified():
+    found = ip_local.candidate_addresses(hostname=lambda: "pc", resolve=addresses_from(
+        "127.0.0.1", "169.254.10.5", "0.0.0.0", "192.168.1.20"))
+    assert [str(address) for address in found] == ["192.168.1.20"]
+
+
+def test_ip_local_puts_the_usual_home_network_first_and_the_public_last():
+    ordered = ip_local.private_first(ip_local.candidate_addresses(hostname=lambda: "pc", resolve=addresses_from(
+        "8.8.4.4", "10.0.0.7", "192.168.0.15", "172.20.1.9")))
+    assert ordered == ["192.168.0.15", "10.0.0.7", "172.20.1.9", "8.8.4.4"]
+
+
+def test_ip_local_without_a_network_gives_nothing_and_does_not_fail():
+    def broken(host, port, family):
+        raise OSError("sin red")
+
+    assert ip_local.candidate_addresses(hostname=lambda: "pc", resolve=broken) == []
+
+
+def test_ip_local_removes_repeated_addresses():
+    found = ip_local.candidate_addresses(hostname=lambda: "pc", resolve=addresses_from("192.168.1.2", "192.168.1.2"))
+    assert len(found) == 1
+
+
 # --- eleccion de la escena de la demostracion, DEXSERVATORIO_DEMO_ESCENA ---
 
-def test_without_the_variable_the_demo_uses_the_current_scene():
+def test_without_the_variable_the_demo_uses_the_parade_scene():
     from scripts import video_demo
-    assert settings.DEMO_SCENE_DEFAULT == "actual"
-    assert settings.resolve_demo_video({}) == ("actual", Path("data") / "videos" / "demo_aves_v2.mp4")
-    assert settings.resolve_demo_video({settings.DEMO_SCENE_ENV: "  "})[0] == "actual"
+    assert settings.DEMO_SCENE_DEFAULT == "desfile"
+    assert settings.resolve_demo_video({}) == ("desfile", Path("data") / "videos" / "demo_aves_desfile.mp4")
+    assert settings.resolve_demo_video({settings.DEMO_SCENE_ENV: "  "})[0] == "desfile"
     assert video_demo.main({}) == 0
+
+
+def test_actual_still_chooses_the_previous_video():
+    assert settings.resolve_demo_video({settings.DEMO_SCENE_ENV: "Actual"}) == (
+        "actual", Path("data") / "videos" / "demo_aves_v2.mp4")
 
 
 def test_movimiento_chooses_the_moving_scene_video():
@@ -311,10 +481,10 @@ def test_movimiento_chooses_the_moving_scene_video():
 
 def test_an_unknown_scene_is_refused_in_one_line(capsys):
     from scripts import video_demo
-    with pytest.raises(ValueError, match="actual o movimiento"):
+    with pytest.raises(ValueError, match="desfile o actual o movimiento"):
         settings.resolve_demo_video({settings.DEMO_SCENE_ENV: "otra"})
     assert video_demo.main({settings.DEMO_SCENE_ENV: "otra"}) == 1
-    assert "actual o movimiento" in capsys.readouterr().err
+    assert "desfile o actual o movimiento" in capsys.readouterr().err
 
 
 def test_the_demo_bat_stops_with_a_clear_message_for_an_unknown_scene():
@@ -323,25 +493,5 @@ def test_the_demo_bat_stops_with_a_clear_message_for_an_unknown_scene():
     result = subprocess.run(["cmd", "/c", str(settings.BASE_DIR / "iniciar_demo.bat")], cwd=settings.BASE_DIR, env=env,
                             capture_output=True, text=True, timeout=120)
     assert result.returncode == 1
-    assert "Revise DEXSERVATORIO_DEMO_ESCENA, solo puede ser actual o movimiento." in result.stdout
+    assert "Revise DEXSERVATORIO_DEMO_ESCENA, solo puede ser desfile, actual o movimiento." in result.stdout
     assert "Iniciando el supervisor" not in result.stdout
-
-
-def test_demo_runs_the_supervisor_without_window_and_opens_the_normal_browser():
-    text = read("iniciar_demo.bat")
-    assert 'start "" ".venv\\Scripts\\pythonw.exe" -m scripts.supervisor' in text
-    assert 'start "" "http://127.0.0.1:%APP_PORT%/"' in text
-    assert "--kiosk" not in text and "navegador_quiosco" not in text and "msedge" not in text.lower()
-
-
-def test_installer_cleanup_really_removes_the_plan_folder(tmp_path):
-    # se ejecuta el bloque :cleanup del .bat sobre una carpeta con lo que deja preparar_instalacion
-    from scripts import preparar_instalacion as prep
-
-    plan = tmp_path / "plan con espacios"
-    prep.prepare(plan, forced="cpu", internet=lambda urls: True, venv_check=lambda: None, out=lambda line: None)
-    block = read("instalar_requisitos.bat").split("\r\n:cleanup\r\n", 1)[1].split("exit /b", 1)[0]
-    script = tmp_path / "limpiar.cmd"
-    script.write_bytes(("@echo off\r\nset \"PLAN_DIR=%s\"\r\n" % plan + block + "exit /b 0\r\n").encode("ascii"))
-    result = subprocess.run(["cmd", "/c", str(script)], capture_output=True, text=True, timeout=60)
-    assert result.returncode == 0 and not plan.exists(), result.stdout + result.stderr

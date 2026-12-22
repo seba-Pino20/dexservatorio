@@ -13,8 +13,13 @@ body,
   background-color: #0b1215;
   color: #ffffff;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  cursor: none;
   user-select: none;
+}
+
+/* cursor oculto tras unos segundos sin mover el mouse, la clase la pone cursor.js en el elemento raiz */
+.cursor-hidden,
+.cursor-hidden * {
+  cursor: none !important;
 }
 
 /* dos paneles, el video a la izquierda y la ficha fija a la derecha, la ficha ya no tapa el video
@@ -26,7 +31,17 @@ body,
   --panel-gap: clamp(1.25rem, 3vh, 2.5rem);
   /* linea que separa los paneles, al menos 3 px, 4 px en 1080p */
   --separator-width: max(3px, 0.37vh);
-  --accent: #8ee8ff;
+  /* paleta del parque Angostura, el turquesa de marca es el acento de toda la pantalla, recuadro, trazo y ficha
+     sobre el turquesa y los celestes el texto va en gris casi negro, el blanco sobre turquesa no llega a 4,5:1 */
+  --accent: #00b6dd;
+  --park-ink: #272626;
+  --park-navy: #003b62;
+  --park-blue: #005994;
+  --park-sky: #6ec1e4;
+  --park-sky-soft: #c5e8f7;
+  --park-green: #61ce70;
+  --park-light: #f4f5f7;
+  --park-muted: #69727d;
   --card-border: 2px solid #6f97a6;
   --card-radius: 0.5rem;
   position: relative;
@@ -120,7 +135,7 @@ body,
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, #e3f6ff 0%, #f4fbff 55%, #fff6dc 100%);
+  background: linear-gradient(180deg, #ffffff 0%, var(--park-light) 100%);
   border: max(3px, 0.35vh) solid var(--accent);
   border-radius: 1.6rem;
 }
@@ -220,9 +235,9 @@ body,
 }
 
 .panel-empty-title {
-  background: #c9b6ff;
-  color: #13232b;
-  border: max(3px, 0.35vh) solid #13232b;
+  background: var(--park-navy);
+  color: #ffffff;
+  border: max(3px, 0.35vh) solid var(--park-ink);
   border-radius: 0.6em;
   padding: 0.1em 0.45em 0.16em;
   font-size: clamp(1.8rem, 5vh, 3.5rem);
@@ -232,7 +247,7 @@ body,
 
 .panel-empty-text {
   background: rgba(255, 255, 255, 0.92);
-  color: #13232b;
+  color: var(--park-ink);
   border-radius: 1rem;
   padding: 0.3em 0.7em;
   font-size: clamp(1.1rem, 2.6vh, 1.8rem);
@@ -250,27 +265,27 @@ body,
   padding: clamp(0.7rem, 2vh, 1.6rem);
   padding-bottom: clamp(2rem, 6.5vh, 5.5rem);
   font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', system-ui, sans-serif;
-  color: #13232b;
+  color: var(--park-ink);
 }
 
 .kid-card > * {
   flex-shrink: 0;
 }
 
-/* el nombre es lo mas importante, en un cartel lila con borde oscuro */
+/* el nombre es lo mas importante, en un cartel azul oscuro del parque con letra blanca */
 .kid-name {
   align-self: stretch;
   text-align: center;
-  background: #c9b6ff;
-  color: #13232b;
-  border: max(3px, 0.35vh) solid #13232b;
+  background: var(--park-navy);
+  color: #ffffff;
+  border: max(3px, 0.35vh) solid var(--park-ink);
   border-radius: 0.6em;
   padding: 0.1em 0.4em 0.16em;
   font-size: clamp(1.7rem, 4.6vh, 3.8rem);
   font-weight: 900;
   line-height: 1.02;
   text-wrap: balance;
-  box-shadow: 0 0.35vh 0 #13232b;
+  box-shadow: 0 0.35vh 0 var(--park-ink);
 }
 
 /* la foto usa el alto que sobra, asi el nombre y los datos se leen completos */
@@ -284,17 +299,17 @@ body,
   align-items: center;
 }
 
-/* marco cian, el mismo del recuadro del video, con el paisaje adentro a escala del marco */
+/* marco turquesa, el mismo del recuadro del video, con el paisaje adentro a escala del marco */
 .kid-frame {
   position: relative;
   flex: 1 1 0;
   min-height: clamp(4.5rem, 11vh, 9rem);
   width: 100%;
   container-type: size;
-  background: linear-gradient(180deg, #bfe9ff 0%, #e6f7ff 70%);
+  background: linear-gradient(180deg, var(--park-sky-soft) 0%, var(--park-light) 70%);
   border: max(5px, 0.6vh) solid var(--accent);
   border-radius: 2rem;
-  box-shadow: 0 0 0 max(3px, 0.35vh) #13232b;
+  box-shadow: 0 0 0 max(3px, 0.35vh) var(--park-ink);
   overflow: hidden;
 }
 
@@ -323,7 +338,7 @@ body,
   height: 80%;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 0 max(2px, 0.25vh) #13232b) drop-shadow(0 0.5vh 0.6vh rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 0 max(2px, 0.25vh) var(--park-ink)) drop-shadow(0 0.5vh 0.6vh rgba(0, 0, 0, 0.3));
 }
 
 .thumbnail-placeholder {
@@ -331,7 +346,7 @@ body,
   inset: 0;
   display: grid;
   place-items: center;
-  color: #13232b;
+  color: var(--park-ink);
   font-size: clamp(1rem, 2.2vh, 1.5rem);
   font-weight: 700;
 }
@@ -358,8 +373,8 @@ body,
   align-items: center;
   gap: 0.35em;
   background: #ffffff;
-  color: #13232b;
-  border: max(3px, 0.3vh) solid #13232b;
+  color: var(--park-ink);
+  border: max(3px, 0.3vh) solid var(--park-ink);
   border-radius: 1.2em;
   padding: 0.25em 0.7em;
   font-weight: 900;
@@ -374,8 +389,8 @@ body,
   width: 0.9em;
   height: 0.9em;
   background: #ffffff;
-  border-left: max(3px, 0.3vh) solid #13232b;
-  border-top: max(3px, 0.3vh) solid #13232b;
+  border-left: max(3px, 0.3vh) solid var(--park-ink);
+  border-top: max(3px, 0.3vh) solid var(--park-ink);
   transform: rotate(45deg);
 }
 
@@ -398,7 +413,7 @@ body,
   gap: 0.55em;
   border-radius: 999px;
   padding: 0.3em 0.9em 0.3em 0.3em;
-  border: max(3px, 0.3vh) solid #13232b;
+  border: max(3px, 0.3vh) solid var(--park-ink);
 }
 
 .kid-icon {
@@ -409,7 +424,7 @@ body,
   display: grid;
   place-items: center;
   background: #ffffff;
-  border: max(2px, 0.25vh) solid #13232b;
+  border: max(2px, 0.25vh) solid var(--park-ink);
 }
 
 .kid-icon svg {
@@ -431,22 +446,22 @@ body,
 }
 
 .kid-food {
-  background: #ffb3c7;
+  background: var(--park-green);
 }
 
 .kid-home {
-  background: #a8eec1;
+  background: var(--park-sky);
 }
 
 .kid-status {
-  background: #b9d8ff;
+  background: var(--accent);
 }
 
 .kid-fun {
   position: relative;
   border-radius: 1.6rem;
-  background: #ffe27a;
-  border: max(3px, 0.3vh) solid #13232b;
+  background: var(--park-light);
+  border: max(3px, 0.3vh) solid var(--park-blue);
   padding: 0.45em 0.8em 0.55em 3.4em;
 }
 
@@ -475,7 +490,7 @@ body,
   background: rgba(255, 255, 255, 0.92);
   border-radius: 999px;
   padding: 0.05em 0.7em;
-  color: #3c5662;
+  color: var(--park-muted);
   font-family: system-ui, sans-serif;
   font-size: clamp(0.75rem, 1.5vh, 1.05rem);
   font-style: italic;
@@ -650,6 +665,102 @@ body,
   border: 0;
 }
 
+/* modo desfile, antes de pasar a la siguiente ave la ficha se va con un fundido y baja un poco, y recien al terminar
+   entra la siguiente, el tiempo viene de desfile.js como variable */
+@keyframes ficha-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(1.2vh);
+  }
+}
+
+@keyframes ficha-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ficha-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.bird-panel.is-visible.is-leaving:not(.is-held) {
+  animation: ficha-out var(--ficha-out-ms, 300ms) ease-in both;
+}
+
+/* indicador del desfile, abajo de la ficha, un punto por ave y el texto "2 de 5", va en la misma fila del nombre
+   cientifico, que pasa a la izquierda, asi no ocupa alto y no tapa el dato curioso cuando el texto es largo */
+.parade-indicator {
+  position: absolute;
+  right: clamp(0.7rem, 2vh, 1.6rem);
+  bottom: clamp(0.4rem, 1.6vh, 1.4rem);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.1em 0.7em;
+  background: rgba(255, 255, 255, 0.94);
+  border: max(2px, 0.25vh) solid var(--park-ink);
+  border-radius: 999px;
+  color: var(--park-ink);
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', system-ui, sans-serif;
+  font-size: clamp(0.75rem, 1.6vh, 1.15rem);
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* sin desfile el indicador sigue en la pagina pero no se ve */
+.parade-indicator.is-off {
+  visibility: hidden;
+}
+
+.parade-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.parade-dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--park-light);
+  border: max(1px, 0.15vh) solid var(--park-ink);
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+
+/* el punto actual es mas grande y turquesa, el tamano tambien lo distingue sin depender del color */
+.parade-dot.is-current {
+  background: var(--accent);
+  transform: scale(1.45);
+}
+
+.parade-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.side-panel.has-parade .kid-sci {
+  left: clamp(0.7rem, 2vh, 1.6rem);
+  transform: none;
+}
+
 /* si el sistema pide menos movimiento, la ficha aparece completa, sin barrido ni escritura */
 @media (prefers-reduced-motion: reduce) {
   .bird-panel.is-visible:not(.is-held),
@@ -673,6 +784,19 @@ body,
   }
 
   .bird-panel {
+    transition: none;
+  }
+
+  /* en el desfile, sin desplazamiento, la ficha solo cambia con un fundido simple */
+  .bird-panel.is-visible.is-leaving:not(.is-held) {
+    animation: ficha-fade-out var(--ficha-out-ms, 300ms) linear both;
+  }
+
+  .bird-panel.is-visible.is-swap:not(.is-held):not(.is-leaving) {
+    animation: ficha-fade-in var(--ficha-out-ms, 300ms) linear both;
+  }
+
+  .parade-dot {
     transition: none;
   }
 }

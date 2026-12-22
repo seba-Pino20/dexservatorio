@@ -19,7 +19,6 @@ describe('variables de la animación', () => {
 
 describe('la animación no se repite con la misma ave', () => {
   const start = { code: null, key: 0, held: false, arriveAt: 0, sequenceId: null }
-  const sequence = { id: 1, arriveAt: 5000 }
 
   it('al aparecer un ave la clave sube y la animación empieza', () => {
     const first = nextEntry(start, 'cisne')
@@ -60,6 +59,18 @@ describe('la ficha espera el trazo solo cuando aparece por una confirmación', (
   it('sin secuencia no espera nada', () => {
     expect(nextEntry(start, 'cisne', null).held).toBe(false)
     expect(nextEntry(start, 'cisne').held).toBe(false)
+  })
+
+  it('en el desfile la ficha que entra espera el trazo de su propia especie', () => {
+    const showing = nextEntry(start, 'cisne', sequence)
+    const paradeSequence = { id: 2, arriveAt: 9000, parade: true, code: 'tagua' }
+    expect(nextEntry(showing, 'tagua', paradeSequence)).toMatchObject({ held: true, arriveAt: 9000, sequenceId: 2, key: 2 })
+  })
+
+  it('un trazo del desfile que apunta a otra especie no se usa', () => {
+    const showing = nextEntry(start, 'cisne', sequence)
+    const paradeSequence = { id: 2, arriveAt: 9000, parade: true, code: 'loica' }
+    expect(nextEntry(showing, 'tagua', paradeSequence).held).toBe(false)
   })
 
   it('si la ficha rota a otra ave por el carrusel, no hay secuencia aunque siga vigente', () => {
@@ -122,5 +133,19 @@ describe('panel sin aves', () => {
     expect(EMPTY_TITLE).toBe('Observa el humedal')
     expect(EMPTY_TEXT.length).toBeGreaterThan(10)
     expect(`${EMPTY_TITLE} ${EMPTY_TEXT}`).not.toMatch(/objetivo/i)
+  })
+})
+
+describe('mensaje sin aves mientras se confirma un ave', () => {
+  it('sigue a la vista mientras la ficha recien confirmada espera el trazo', async () => {
+    const { showsEmptyMessage } = await import('./ficha.js')
+    expect(showsEmptyMessage({ visible: false })).toBe(true)
+    expect(showsEmptyMessage({ visible: true, held: true })).toBe(true)
+    expect(showsEmptyMessage({ visible: true, held: false })).toBe(false)
+  })
+
+  it('no aparece en el cambio de ave del desfile', async () => {
+    const { showsEmptyMessage } = await import('./ficha.js')
+    expect(showsEmptyMessage({ visible: true, held: true, swap: true })).toBe(false)
   })
 })

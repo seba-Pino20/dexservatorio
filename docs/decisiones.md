@@ -107,7 +107,7 @@ Plan completo en docs/plan_seguimiento.md. Aquí quedan los valores y su motivo.
 - Se comprobó contra el servidor real: index.html y / con no-cache, el JS de assets con max-age de un año e immutable, la API con no-store y una petición con If-None-Match responde 304 con no-cache.
 
 ## Demostración fija, modo red e instalador solo CPU
-- iniciar_demo.bat usa siempre data\videos\demo_aves_v2.mp4 (antes cisne.mp4, ver "Video de demostración"). Fija DEXSERVATORIO_VIDEO_SOURCE, DEXSERVATORIO_IGNORAR_ORIGEN_GUARDADO=1 y DEXSERVATORIO_ROTACION=10, y el supervisor, con esa variable, no lee el origen cifrado. Sin ella el origen guardado sigue teniendo prioridad, como en la instalación final. Probado con un origen guardado inexistente y la variable apuntando a otro video: la demostración reprodujo cisne.mp4 a 30 cuadros por segundo.
+- iniciar_demo.bat usaba siempre data\videos\demo_aves_v2.mp4 (antes cisne.mp4, ver "Video de demostración"). Hoy usa `demo_aves_desfile.mp4`, ver "Modo desfile" y `DEMO_SCENE_DEFAULT` en `config/settings.py`. Fija DEXSERVATORIO_VIDEO_SOURCE, DEXSERVATORIO_IGNORAR_ORIGEN_GUARDADO=1 y DEXSERVATORIO_ROTACION=10, y el supervisor, con esa variable, no lee el origen cifrado. Sin ella el origen guardado sigue teniendo prioridad, como en la instalación final. Probado con un origen guardado inexistente y la variable apuntando a otro video: la demostración reprodujo cisne.mp4 a 30 cuadros por segundo.
 - iniciar_red.bat reutiliza iniciar_demo.bat con DEXSERVATORIO_RED=1. Es la única forma de activar el modo red: el servidor escucha en 0.0.0.0 (constante NETWORK_HOST de config/settings.py, el único lugar del código donde aparece) y no en 127.0.0.1. Esto cambia la regla de que el servidor escucha solo en 127.0.0.1: sigue siendo el valor por defecto en todos los modos y el modo red es una excepción pedida, explícita y avisada. Expone el video y la API a la red local sin contraseña ni cifrado, y por eso el .bat lo avisa antes de arrancar y docs/instalacion.md lo deja escrito.
 - El .bat muestra solo las direcciones del PC que responden en el puerto, ordenadas con las 192.168 primero (scripts/ip_local.py). El firewall de Windows no se toca: la primera vez puede pedir permiso y quien opera decide. Se probó el modo red de verdad en este PC: el servidor escuchó en 0.0.0.0, la interfaz, la API y el canal SSE respondieron por la dirección 192.168 de la red local, y la demostración normal volvió a escuchar solo en 127.0.0.1. Hay una regla de firewall que permite python.exe pero el servidor corre con pythonw.exe, así que Windows pudo mostrar un aviso de firewall. Además del PC, el .bat lista direcciones de adaptadores virtuales (Docker, Hyper-V, VPN) y la del teléfono es la 192.168. No se probó desde un teléfono real, solo la interfaz en un tamaño de teléfono.
 - instalar_requisitos_cpu.bat instala solo requirements.txt con --no-deps y PyTorch desde el índice de CPU, con las versiones leídas de requirements.txt (sin la etiqueta de CUDA). No se ejecutó la instalación en este PC para no tocar su entorno con GPU. Se probó con /probar, que lista lo que instalaría sin crear nada, y la elección de dispositivo se comprobó ocultando la GPU.
@@ -259,7 +259,7 @@ Plan completo en docs/plan_seguimiento.md. Aquí quedan los valores y su motivo.
 - Edge se busca con las variables de Windows de archivos de programa, sin rutas escritas. Si no se encuentra, avisa y termina con código 1.
 - La opción --probar muestra los argumentos que usaría sin abrir nada.
 - Los logs del lanzador no llevan direcciones ni puertos.
-- La interfaz ya oculta el cursor.
+- La interfaz oculta el cursor tras 3 s sin mover el mouse (ver «Cursor visible al mover el mouse»).
 - Pendiente de comprobar en pantalla: que Edge acepte todos los argumentos auxiliares (sin avisos de primer uso, de sesión cerrada ni de errores) y que el modo quiosco no deje salir con atajos. Hasta ahora se probó con procesos simulados.
 - El Acceso asignado de Windows 11 Pro no se programa. Queda como paso manual opcional en la guía de instalación.
 
@@ -345,6 +345,7 @@ Plan completo en docs/plan_seguimiento.md. Aquí quedan los valores y su motivo.
 - El tiempo por ficha es una constante en `config/settings.py` (`DEFAULT_ROTATION_SECONDS`, 20) y se cambia con la variable de entorno `DEXSERVATORIO_ROTACION`, con el mismo patrón que `DEXSERVATORIO_IMGSZ`. Sin variable o vacía queda en 20.
 - El valor debe ser un número entre 5 y 60. Si no lo es, el servidor no arranca y dice el motivo, y nunca se corrige solo. `/api/aves` sigue entregando `rotation_seconds` con el valor en uso.
 - Motivo: con 20 s por ficha, un pase de 66 s de la escena final solo mostraba 3 fichas y media. Con 10 s salen las 6 en un solo pase, medido con el programa real.
+- Hoy este tiempo ya no se ve: con una sola ave la ficha queda fija, y con 2 o más manda el modo desfile, unos 6,8 s por ficha y la vuelta se repite (ver «Modo desfile»). La variable se sigue validando y entregando en `rotation_seconds`.
 
 ## Lado de la ficha
 - La ficha pasa al lado contrario del ave para no taparla. El canal `/api/seguimiento` ahora entrega `clase` en cada pista (vacía hasta que se confirma), porque sin la especie el navegador no puede saber qué recuadro es el del ave que muestra la ficha. `/api/aves` no cambia.
@@ -357,7 +358,7 @@ Plan completo en docs/plan_seguimiento.md. Aquí quedan los valores y su motivo.
 - La demostración deja de usar cisne.mp4 y pasa a demo_aves_v2.mp4: cinco clips (cisne, tagua, queltehue, loica y martín pescador) con pausas en negro de 3 s, y al final una escena de 66 s con las 6 especies (aves recortadas sobre un fondo de humedal). Todo con licencias Creative Commons y sus créditos en data\videos\CREDITOS.md.
 - Motivo: cisne.mp4 viene de un canal de YouTube sin licencia verificada y no se debe presentar ni entregar. El archivo sigue en el PC de desarrollo, fuera de Git, y ya no lo usa ningún .bat ni el empaquetado.
 - Las mediciones anteriores de este documento y de instalacion.md se hicieron con cisne.mp4 y se dejan como registro, no son de la demostración actual.
-- iniciar_demo.bat fija DEXSERVATORIO_ROTACION=10 solo para la demostración. Con 20 s por ficha, un pase de la escena de 66 s mostraba 3 fichas y media, y con 10 s salen las 6. iniciar_red.bat llama a iniciar_demo.bat y hereda el video y el tiempo, no necesita nada propio. La instalación final no fija el tiempo y queda en 20 s.
+- iniciar_demo.bat fija DEXSERVATORIO_ROTACION=10 solo para la demostración. Con 20 s por ficha, un pase de la escena de 66 s mostraba 3 fichas y media, y con 10 s salen las 6. iniciar_red.bat llama a iniciar_demo.bat y hereda el video y el tiempo, no necesita nada propio. La instalación final no fija el tiempo y queda en 20 s. Desde el modo desfile ese valor ya no cambia lo que se ve, ver «Tiempo por ficha».
 - scripts\empaquetar.bat copia demo_aves_v2.mp4 y CREDITOS.md, y se detiene si falta alguno de los dos, porque la licencia exige citar a los autores.
 
 ## Estado de conservación
@@ -411,7 +412,7 @@ Plan completo en docs/plan_seguimiento.md. Aquí quedan los valores y su motivo.
 - `/cpu` sobre un PyTorch con CUDA: la versión CPU se pedía como `torch==2.14.1`, y pip da por cumplido ese requisito con un `2.14.1+cu126` ya instalado (las versiones con etiqueta local cumplen la versión sin etiqueta). Así, `instalar_requisitos.bat /cpu`, que es lo que sugiere el instalador si la GPU falla, dejaba el PyTorch con CUDA. Ahora se pide con la etiqueta, `torch==2.14.1+cpu` y `torchvision==0.29.1+cpu`, que existen en el índice de CPU para Windows y para Linux x86_64 con Python 3.12 (revisado el 2026-12-09 en la página del índice, sin descargar). Con `pip install --dry-run --no-index` sobre el `.venv` con CUDA, la versión sin etiqueta sale como ya instalada y la versión `+cpu` no, es decir, pip la reinstalaría.
 - Base en modo WAL: antes la base usaba el diario clásico. Con una lectura abierta, por ejemplo la página de estadísticas, el registro de un avistamiento esperaba 5 s (el valor por defecto de sqlite3) con la inferencia congelada, fallaba con `database is locked` y dejaba la inserción pendiente, así que el intento siguiente guardaba dos filas de la misma especie en el mismo segundo. Ahora `connect` activa `PRAGMA journal_mode = WAL`, con el que las lecturas no bloquean la escritura, y usa una espera de 0,5 s (`DB_BUSY_TIMEOUT_SECONDS`). `record` hace `rollback` si la inserción o la confirmación fallan, y solo entonces la ventana de 5 minutos no avanza.
 - Si el registrador lanza un error, el pipeline lo cierra y abre uno nuevo en el cuadro siguiente, porque una conexión rota no se arregla sola. El mensaje del log sigue limitado a uno cada 10 s.
-- Lo que se revisó de WAL: la página de estadísticas sigue leyendo con `mode=ro` y `query_only`, con el registrador abierto y sin él. Una conexión de solo lectura deja `-wal` y `-shm` vacíos que no puede borrar, y la siguiente conexión de escritura los quita. La base limpia que crea `cargar_semilla` y la de los dos paquetes quedan sin `-wal` ni `-shm`: para eso `empaquetar_linux` ahora cierra su conexión (`with sqlite3.connect` solo confirma y no cierra). La app no hace respaldos de la base. Una copia hecha a mano con el programa corriendo debe incluir `-wal`, o hacerse con el programa cerrado. `limpiar_demo` borra la carpeta de datos completa, con cualquier archivo que tenga. En el Jetson, `iniciar_jetson.sh` monta `data` con escritura, así que SQLite puede crear `-wal` y `-shm` junto a la base. Eso no se pudo probar sin un Jetson.
+- Lo que se revisó de WAL: la página de estadísticas sigue leyendo con `mode=ro` y `query_only`, con el registrador abierto y sin él. Una conexión de solo lectura deja `-wal` y `-shm` vacíos que no puede borrar, y la siguiente conexión de escritura los quita. La base limpia que crea `cargar_semilla` y la de los dos paquetes quedan sin `-wal` ni `-shm`: para eso `empaquetar_linux` ahora cierra su conexión (`with sqlite3.connect` solo confirma y no cierra). Hoy la app hace sus propios respaldos de la base, ver «Respaldo automático de la base» y «Copia periódica y copia al cerrar». Una copia hecha a mano con el programa corriendo debe incluir `-wal`, o hacerse con el programa cerrado. `limpiar_demo` conserva la subcarpeta `respaldos` y borra el resto de la carpeta de datos. En el Jetson, `iniciar_jetson.sh` monta `data` con escritura, así que SQLite puede crear `-wal` y `-shm` junto a la base. Eso no se pudo probar sin un Jetson.
 - Página de estadísticas desde la red: Windows no distingue mayúsculas e ignora los puntos y espacios finales de un nombre de archivo, así que `/ESTADISTICAS.HTML`, `/estadisticas.html.` o `/estadisticas.html%20` entregaban la página a otro equipo (los datos seguían protegidos). Ahora el nombre se compara normalizado, con `casefold()` y sin puntos ni espacios finales, después de decodificar la URL.
 - `uvicorn.run` con `proxy_headers=False`: no hay ningún proxy delante del servidor. Con el valor por defecto, uvicorn acepta `X-Forwarded-For` de `127.0.0.1` y `::1`, y basta definir `FORWARDED_ALLOW_IPS=*` en el equipo para que cualquiera pueda cambiar su IP aparente, que es lo que revisa la página de estadísticas. Probado con un uvicorn real: una consulta local con `X-Forwarded-For: 10.0.0.9` antes se veía como 10.0.0.9 y ahora como 127.0.0.1.
 - Probado aquí: la decisión con el `nvidia-smi` real (RTX 4060, CUDA 13.4) y con uno falso (CUDA 11.8), el caso sin internet simulado con `HTTPS_PROXY` hacia un puerto cerrado y un `.venv` roto, en una carpeta con espacios y tildes. La instalación real con GPU no se repitió, la cubre el `.venv` de este PC.
@@ -459,11 +460,184 @@ Plan completo en docs/plan_seguimiento.md. Aquí quedan los valores y su motivo.
   - Cada una se confirma 2,0 s después de su primera detección, con una sola pista y sin especies equivocadas.
   - Los recuadros solo se tocan durante los cruces del suelo, con a lo más 36% del recuadro más chico cubierto.
   - En el programa corriendo, el recuadro sigue al ave de la ficha con una diferencia máxima de 15 px.
-- `DEXSERVATORIO_DEMO_ESCENA` elige el video, con `actual` como predeterminado. La lee `scripts/video_demo.py` desde `config/settings.py`, y la usan `iniciar_demo.bat` y `iniciar_demo.sh`.
-- Versión publicada solo para Windows: se quitaron los archivos de Linux y del Jetson (los `.sh`, `scripts/linux`, `docker`, `requirements-jetson*.txt`, `docs/jetson.md`, el exportador a TensorRT y el empaquetador de Linux), y también `iniciar_red.bat`, `limpiar_demo.bat`, `scripts/empaquetar.bat` y el arranque automático en modo quiosco (`instalar_tarea.ps1`, `quitar_tarea.ps1` y `navegador_quiosco.py`). En la raíz quedan `instalar_requisitos.bat`, `instalar_requisitos_cpu.bat`, `iniciar_demo.bat` y `detener_demo.bat`. Las notas anteriores de este archivo mencionan esos archivos porque son el registro de cómo se llegó aquí. Dentro de los módulos compartidos quedan pequeñas ramas para Linux y el Jetson, que en Windows no se usan.
+- `DEXSERVATORIO_DEMO_ESCENA` elige el video. Cuando se agregó, el predeterminado era `actual`. Hoy es `desfile` (`DEMO_SCENE_DEFAULT` en `config/settings.py`), y `actual` y `movimiento` siguen disponibles. La lee `scripts/video_demo.py` desde `config/settings.py`, y la usan `iniciar_demo.bat` y `iniciar_demo.sh`.
+
+## Modo desfile
+- Con 2 o más aves a la vista, la ficha deja de cambiar de golpe y pasa a un desfile: una ave por turno, con su recuadro, el trazo hasta la ficha, la entrada de siempre y una salida corta de 300 ms antes de la siguiente, más un indicador «2 de 5». Motivo: en la escena final de la demostración, con 5 o 6 aves, el cambio de golpe no dejaba ver cuál era cuál.
+- Todo es interfaz. No cambió el servidor ni la API. La lógica está en `frontend/src/desfile.js`, pura y probada con Vitest, aparte de `carousel.js`, que sigue igual y se usa con 0 o 1 ave. Así el caso de una sola ave queda exactamente como antes.
+- Orden de llegada: `/api/aves` no trae la hora de confirmación, así que se usa el momento en que el ave aparece por primera vez en la lista que recibe la página. Es casi el mismo, porque la página pide la lista en cuanto el recuadro confirma un ave.
+- El trazo de cada turno reutiliza la secuencia de confirmación. La regla de la ficha que espera el trazo (`nextEntry` en `ficha.js`) ahora también acepta una secuencia marcada como del desfile, solo para la especie a la que apunta, así un trazo que sobró no se usa con otra ave.
+- Tiempo por ave, en la primera versión: `rotation_seconds`, con un mínimo de 4570 ms (llegada del trazo, barrido, escritura y cursor final), y nunca se cambia a medio escribir. Esa versión fue reemplazada por el segundo ajuste, más abajo: 6 s por ave desde que llega el trazo, unos 6,8 s por turno, y un resumen de 30 s. El resumen también se retiró después (ver «Resumen del desfile retirado»).
+- Al probarlo apareció un error: al encenderse o apagarse el desfile, la ficha que se estaba escribiendo saltaba a completa. Al agregar o quitar el indicador del panel, el navegador reinicia la animación del paisaje de la foto, y la red de seguridad de la escritura tomaba esa cancelación como si fueran las letras. Se corrigió en las dos partes: la red de seguridad ignora el paisaje, que es decorativo, y el indicador queda siempre en la página y solo se oculta. Medido después: al encender y apagar el desfile a mitad de la escritura no hubo cancelaciones y la ficha terminó de escribirse a los 3,57 s, como siempre.
+- El modo demostración sin servidor tiene `?desfile=N` (de 2 a 6) para revisar el desfile con N pistas confirmadas. Sin el parámetro no cambia.
+- `demo_aves_movimiento.mp4`, tal como está hoy en `data/videos`, dura 109 s y muestra una ave a la vez. No tiene la escena con las 6 especies que se describe en «Cambios pedidos tras la predefensa», así que el desfile no se pudo probar con la escena con movimiento. Hay que revisar ese video.
+- Segundo ajuste, pedido tras verlo en la demostración: cada ave dura 6 s desde que llega el trazo (`PARADE_DWELL_MS`) en lugar de `rotation_seconds`, y al terminar una vuelta viene un resumen de 30 s (`PARADE_SUMMARY_MS`) con todas las aves en una grilla y los recuadros sobre todas en el video, como antes de filtrar el recuadro por la ficha. Motivo: con 10 s por ave la vuelta de 6 aves duraba unos 62 s y en la escena final alcanzaban a salir 4 o 5 aves.
+- Medido con el programa real y `demo_aves_v2.mp4`: cada turno dura unos 6,8 s, las 6 aves pasaron en 39 s y el resumen se vio 24 s, hasta que las aves salieron del cuadro y volvió la ficha de una sola ave. Con el video actual el resumen no alcanza los 30 s. Ese resumen se retiró el 2026-12-20 (ver «Resumen del desfile retirado»).
+
+## Paleta del parque Angostura
+- La ficha, el recuadro, el destello, el trazo y la línea entre los paneles pasan a la paleta del parque. El acento es el turquesa de marca #00b6dd (`--accent` y `BOX_COLOR`, una prueba revisa que coincidan). Los colores quedan como variables al inicio de `.screen` en `index.css`.
+- El texto blanco sobre #00b6dd da 2,4:1 y no cumple WCAG, así que sobre turquesa, celeste y verde el texto va en #272626 (6,3:1 a 7,6:1). El nombre común y el mensaje sin aves van en blanco sobre #003b62 (11,7:1). Fondo del panel de blanco a #f4f5f7, tarjetas en #61ce70, #6ec1e4 y #00b6dd, dato curioso en #f4f5f7 con borde #005994 y nombre científico en #69727d (4,9:1).
+- El paisaje y los íconos se acercaron a la paleta y guardan algo de color propio (pescado, nido, flores).
+- Revisado con el programa real en 1920x1080 con las 6 fichas: nada se sale del panel por abajo. Falta revisar las capturas en 1366x768 y una marca de la revisión automática (3 elementos fuera del panel en 1920x1080) que no alcancé a identificar.
+
+## Mensaje sin aves mientras se confirma un ave
+- Antes, al confirmarse un ave el mensaje «Observa el humedal» se ocultaba al instante y la ficha recién entraba cuando llegaba el trazo, así que el panel quedaba vacío unos 0,5 s (medido con el programa real). Ahora el mensaje sigue a la vista mientras la ficha espera el trazo y se oculta cuando la ficha entra.
+- En el cambio de ave del desfile se dejó como estaba, con unos 0,6 s de fundido entre una ficha y otra. Mostrar «Observa el humedal» en ese momento contradiría lo que se ve, porque hay varias aves a la vista.
+- Desfile con movimiento reducido, revisado con Chrome emulando prefers-reduced-motion: no hay trazo ni escritura, la ficha sale y entra con un fundido de 0,3 s sin desplazamiento, cada ave dura unos 6,4 s, el resumen dura 30 s y después el desfile vuelve a la primera ave. El resumen se retiró después.
+
+## Conexiones colgadas y panel vacío
+- Origen: en una medición con Chrome sin ventana el panel quedó cerca de 2 minutos sin ficha y sin «Observa el humedal». No se reprodujo en 7 minutos con el programa real ni con fallas simuladas. Lo más probable es que ese navegador haya pausado la página, pero esa medición no registraba cuadros ni pedidos y no se pudo comprobar.
+- Problema real encontrado al investigarlo: el pedido a `/api/aves` no tenía tiempo máximo. Con un proxy local se simuló una conexión que queda abierta sin enviar datos y la pantalla quedó congelada los 30 s de la falla con la ficha anterior, sin aviso, aunque el ave ya se había ido del video. Con la conexión cortada sí funcionaba: «Sin conexión» al instante y «Observa el humedal» a los 5,6 s.
+- Arreglo (`frontend/src/conexion.js`): tiempo máximo de 2,5 s por pedido, un pedido a la vez y «Sin conexión» decidido por tiempo, a los 5 s sin respuesta buena, en lugar de contar 5 errores. Al recuperarse se reabren el video y el seguimiento. Se agrega una vigilancia que vuelve a «Observa el humedal» si el panel pasa 10 s sin ficha ni mensaje.
+- Medido después con la misma simulación de 30 s:
+  - Cuelgue: «Sin conexión» a los 5,7 s y «Observa el humedal» a los 6,1 s. Al volver la conexión, el recuadro a los 0,1 s y la ficha a los 0,8 s.
+  - Corte: «Sin conexión» a los 5,0 s y «Observa el humedal» a los 5,6 s. Antes el aviso salía al instante, ahora espera los 5 s acordados. Al volver, ficha y recuadro con la primera respuesta.
+- Recuadro al reconectar: se vuelve a dibujar desde cero, sin el suavizado anterior, en una décima de segundo. Los huecos cortos del recuadro que se ven en el video son anteriores al arreglo: en 120 s sobre el mismo video, `main` tuvo 17 cambios entre con y sin recuadro y la rama 13, con los mismos huecos largos (1,4 s y 2,8 s).
+- Falsos «Sin conexión» con el equipo cargado: ninguno. Con la detección en GPU y los 16 hilos ocupados al 100% (24 a 28 FPS), las respuestas de `/api/aves` tuvieron mediana de 4 ms y máximo de 40 ms (255 pedidos). Con la detección en CPU (`CUDA_VISIBLE_DEVICES=-1`, unos 16,5 FPS sin carga), los 16 hilos ocupados y el navegador frenado 6 veces, la detección bajó a 0 FPS y aun así las respuestas tuvieron mediana de 3 ms y máximo de 56 ms (180 pedidos, 0 fallidos). Muy lejos del segundo, así que 2,5 s se mantiene. Prueba más parecida a un notebook, sin frenar el navegador: detección en CPU con 9 hilos ocupados (CPU al 100%, detección entre 3,1 y 9,8 FPS) durante 5 minutos. 385 pedidos, 0 fallidos, mediana 3 ms y máximo 21 ms, sin ningún aviso de «Sin conexión».
+- Vigilancia de 10 s: con el panel vacío forzado por una hoja de estilo, el panel se volvió a montar a los 9,7 s y a los 10,0 s. En la primera el conteo empezó con un fundido normal justo antes. Límite: si el navegador pausa la página entera, también pausa la vigilancia. Eso se cubre con una sola pestaña a pantalla completa, que es el modo quiosco.
+- Pruebas: `conexion.test.js` (19 pruebas, guardadas con el resto de las pruebas de Vitest).
+
+## Respaldo automático de la base
+Reemplaza lo anotado en "Base en modo WAL" (la app no hacía respaldos y `limpiar_demo` borraba la carpeta de datos completa).
+
+**Qué se decidió**
+- `backend/respaldo.py` copia `dexservatorio.db` y `semilla_especies.json` al iniciar el programa y después de cada guardado bueno en `/admin`. Desde «Copia periódica y copia al cerrar» también copia cada 6 horas mientras el programa corre y al cerrarlo de forma ordenada, las dos solo si la base cambió, en una tercera rotación, `periodica`, de 12 copias.
+  - Cada copia es una carpeta con fecha y hora.
+  - La base se copia con `Connection.backup` y queda en un solo archivo, sin `-wal`.
+  - Se escribe primero como `.tmp`, se verifica (`integrity_check` y que haya especies) y recién ahí se renombra.
+- **Rotaciones:** `inicio` y `admin`, de 7 copias cada una, y después una tercera, `periodica`, de 12 (ver «Copia periódica y copia al cerrar»). Al iniciar no se copia si hay una copia de inicio de menos de una hora. La poda se hace solo después de una copia buena.
+- **Copia en la red:** opcional, con la variable `DEXSERVATORIO_RESPALDO_RED`.
+  - Se envían las copias locales que faltan en la red, se comparan por SHA256 y se podan a las mismas cantidades que en el equipo (7 de inicio, 7 de admin y 12 periódicas).
+  - Cada intento tiene 5 s como máximo, en un hilo aparte. Al primer fallo se deja para el respaldo siguiente.
+- **Arranque:** la copia empieza en `iniciar_servidor` justo después de `preflight` y corre mientras se carga el modelo. El arranque la espera como máximo 2 s.
+- **`/admin`:** lanza el respaldo en segundo plano después de guardar. Un error del respaldo nunca cambia la respuesta.
+- **Restauración:** `scripts/restaurar_respaldo.py`. Ver `docs/recuperacion.md`.
+- **`limpiar_demo`:** conserva la subcarpeta `respaldos` y borra el resto de la carpeta de datos.
+- **Pruebas:** van en `tests/` del repositorio (31 pruebas).
+
+**Por qué**
+- Un disco dañado o un equipo cambiado borraban el historial y las fichas editadas.
+- La regla de la hora evita llenar la rotación con reinicios del supervisor.
+- La rotación aparte de `admin` protege las ediciones de esos reinicios.
+- La API de respaldo en línea es la forma segura de copiar una base WAL abierta. Una copia de archivo podía dejar fuera el `-wal`.
+
+**Error encontrado al probar:** `sqlite3.connect` crea una base vacía si la ruta no existe, y una base vacía pasa `integrity_check`. La base de origen ahora se abre con `mode=rw` y la verificación exige la tabla `especie` con datos.
+
+**Prueba real, 2026-12-18**
+Se hizo con `iniciar_demo.bat`, una copia de la base de 185 avistamientos, una carpeta de datos aparte y el NAS simulado con la carpeta compartida de Windows `\\localhost\C$\...`.
+- **NAS disponible:**
+  - Primer arranque: la copia local se verificó en unos 0,9 s desde que partió el servidor y llegó al NAS 0,1 s después. El arranque esperó 0,00 s por la copia y la interfaz respondió a los 6,4 s, igual que en los arranques sin copia.
+  - Tres reinicios seguidos: ninguna copia nueva, con el aviso «copia de inicio no necesaria».
+  - Un guardado en `/admin`: una copia aparte en `admin`, en el equipo y en el NAS.
+- **NAS caído**, con `\\10.255.255.1\nas`, una dirección que no responde:
+  - El programa arrancó a los 6,5 s y la pantalla siguió respondiendo.
+  - El guardado en `/admin` respondió en 32 ms y su copia local quedó.
+  - El envío se cortó a los 5 s, con el aviso de reenvío.
+  - Al volver el NAS, el arranque siguiente envió la copia pendiente.
+- **Pérdida de la base:**
+  - Con el programa encendido, la restauración se negó.
+  - Con el programa detenido, se borraron la base y sus `-wal` y `-shm`. La restauración desde el equipo y desde el NAS tardó 1,2 s en cada caso y dejó los 186 avistamientos y la ficha editada.
+  - Al arrancar después, `/api/admin/especies` mostró la ficha editada y la base siguió con 186 avistamientos.
+
+**Límites**
+- Python no puede detener un hilo colgado. Con un NAS que no responde, el hilo del intento queda vivo hasta que Windows corta la conexión, pero el programa no lo espera.
+- Mientras el programa corre hay una copia cada 6 horas y otra al cerrar de forma ordenada (ver «Copia periódica y copia al cerrar»). Se pierden como máximo los avistamientos posteriores a la última copia, unas 6 horas si el programa termina a la fuerza.
+
+## Copia periódica y copia al cerrar
+**Qué se decidió**
+- **Copia cada 6 horas** (`BACKUP_PERIODIC_SECONDS`) mientras el servidor corre.
+  - Usa un hilo de `PeriodicBackup`, que arranca y se detiene en el `lifespan` de FastAPI y usa el mismo candado que las demás copias.
+  - Va a la rotación `periodica`, de 12 copias (`BACKUP_PERIODIC_KEEP`), aparte de `inicio` y `admin`, y se envía al NAS con la misma lógica, incluido el reenvío de pendientes.
+  - La variable `DEXSERVATORIO_RESPALDO_PERIODO` baja el intervalo, solo para pruebas, con un mínimo de 10 s.
+- **Sin cambios no hay copia:** se compara una huella SHA256 de las filas de `especie` y `avistamiento_log`, más la semilla, con la copia más nueva de cualquier rotación. Se calcula leyendo la base, sin copiarla.
+- **Copia al cerrar:**
+  - Se hace en el `lifespan`, después de detener el pipeline, para que entre el último avistamiento.
+  - Va en la rotación `periodica` y sigue la misma regla de «sin cambios no copia».
+  - Corre en un hilo con un tope de 3 s (`BACKUP_SHUTDOWN_LIMIT_SECONDS`) para la copia y el envío juntos. Cada intento al NAS usa lo que quede del tope y el candado no se espera más allá de él.
+  - Lo que no alcanza a llegar al NAS se envía en el inicio siguiente.
+- **Corte de conexiones abiertas:** uvicorn corta las conexiones abiertas (video MJPEG y seguimiento SSE) después de 1 s (`SERVER_GRACEFUL_SHUTDOWN_SECONDS`). Sin ese tope, una pestaña abierta impedía llegar al cierre de la aplicación.
+- **Cierre ordenado desde `detener_demo.bat`,** en dos commits aparte para poder revertirlos sin perder la copia periódica:
+  - `POST /api/cerrar` solo acepta pedidos con el cliente y la cabecera `Host` en 127.0.0.1, con la cabecera `X-Dexservatorio-Admin` y sin `Origin`. Rechaza `::1`, `localhost`, la IP del equipo en la red local y cualquier página del navegador. La interfaz no la usa, y una prueba lo revisa en los archivos de `frontend`.
+  - `iniciar_servidor` usa `uvicorn.Server` en lugar de `uvicorn.run` para poder pedirle la salida. Al cerrar a pedido devuelve el código 10 (`STOP_EXIT_CODE`). Con el puerto ocupado sigue saliendo con 3, igual que antes.
+  - El supervisor solo deja de reiniciar con el código 10. Cualquier otro código, incluidos 0, 1, 2 y 3, se reinicia como siempre, y hay pruebas para cada uno. No se cambió nada más del supervisor.
+  - `detener_demo.bat` pide el cierre con 2 s de espera para la respuesta, espera hasta 6 s a que termine y después sigue con el `taskkill` de siempre.
+
+**Por qué**
+- La copia de inicio con la regla de la hora y la de `/admin` dejaban sin copia los avistamientos de un programa que corre días sin reiniciarse.
+- La rotación aparte evita que 4 copias por día desplacen a las de inicio y `/admin`. Con 12 copias quedan unos 3 días de copias periódicas.
+- En Windows todos los cierres eran a la fuerza (`taskkill /F` y `psutil.kill`), y el servidor corre con `pythonw`, sin consola ni Ctrl+C. Sin el pedido por HTTP, la copia al cerrar no habría corrido nunca.
+
+**Medición real, 2026-12-19**
+Se hizo con `iniciar_demo.bat`, una copia de la base, una carpeta de datos aparte y el NAS simulado con `\\localhost\C$\...`. En cada cierre quedaban abiertos el video y el seguimiento, como con una pestaña. Antes, la misma prueba en `main` con el `detener_demo.bat` anterior.
+
+| Caso | `main` | Esta rama |
+|---|---|---|
+| Arranque, hasta responder | 6,2 s (16,3 s el primero, en frío) | 6,3 s, con la espera por la copia en 0,00 s |
+| `detener_demo.bat`, servidor funcionando | 1,9 a 2,6 s | 3,1 a 3,9 s. La copia al cerrar tardó entre 0,02 y 0,05 s, el resto es el corte de 1 s de las conexiones y la salida ordenada |
+| `detener_demo.bat`, servidor colgado (proceso suspendido) | no medido | 4,3 s: el pedido no respondió en 2 s y se cerró a la fuerza |
+| `detener_demo.bat`, NAS caído y un avistamiento nuevo | no medido | 5,95 s: la copia local quedó y el envío falló a los 2,4 s, dentro del tope de 3 s. El inicio siguiente, con el NAS de vuelta, envió la copia pendiente |
+
+- En todos los casos no quedó ningún proceso `python.exe` ni `pythonw.exe` del proyecto, revisado con psutil un segundo después de cada cierre.
+- Con el intervalo bajado a 15 s, el hilo hizo una copia periódica cada vez que el video de demostración registró un avistamiento, y se la saltó cuando no hubo cambios.
+- Cerrar demora entre 1 y 2 s más que antes. El tope del cierre ordenado, 2 s más 6 s, deja el peor caso en unos 9 s, después del cual el `.bat` cierra a la fuerza como antes.
+
+**Anotado y sin cambiar en el supervisor**
+- Cuando al supervisor lo detienen (Ctrl+C en una consola o el cierre de la tarea), mata al servidor con `kill_tree` y no le pide un cierre ordenado, así que tampoco hay copia al cerrar en ese caso. Se podría reutilizar `/api/cerrar` antes de `kill_tree`.
+- Cuando el servidor deja de responder a la revisión de salud, el supervisor lo mata y lo reinicia sin copia al cerrar. Ahí la copia periódica y la de inicio cubren el hueco.
+
+## Pruebas de vuelta en el repositorio
+Deja sin efecto, solo para las pruebas de Windows, lo anotado en "Limpieza para la demostración".
+
+**Qué se decidió**
+- **Python:** 32 archivos de prueba y `conftest.py` volvieron a `tests/`, junto a los 3 que ya estaban, con `pytest.ini` y `requirements-dev.txt` en la raíz. También volvió `scripts/verificar_sin_red.py`, porque una prueba lo ejecuta.
+- **Interfaz:** las 10 pruebas de Vitest volvieron a su lugar, junto al código que prueban en `frontend/src/`. Importan los módulos con rutas relativas y Vitest corre desde `frontend/`, así que en `tests/` habría que cambiar todas las rutas.
+- **Lo que queda fuera:** `test_empaquetar_linux`, `test_origen_linux`, `test_scripts_linux` y `test_tensorrt`, que son de Linux o del Jetson, y `frontend/public`, un video de 38 MB. La carpeta de respaldo de desarrollo se dejó intacta.
+- **Correcciones:** se quitó una variable sin usar en `ficha.test.js`, que era el único aviso del lint.
+
+**Por qué**
+Para la entrega, cualquiera que clone el repositorio debe poder correr las pruebas sin pedir la carpeta de respaldo, y los cambios a las pruebas quedan registrados en Git.
+
+**Lo que se revisó**
+- **Que ninguna prueba escriba en el repositorio:** se guardó el SHA256 de los 214 archivos de la carpeta del proyecto (sin `.venv`, `node_modules`, `.git` ni cachés) antes y después de correr pytest y Vitest. No cambió ninguno, ni la semilla ni la base. Las pruebas que editan fichas o la base trabajan sobre copias en una carpeta temporal. `git status` quedó limpio.
+- **Resultado, el 2026-12-19:** 776 pruebas de Python y 254 de Vitest, todas aprobadas, sin omitidas, y el lint sin avisos.
+- **`verificar_sin_red`:** con la red bloqueada dentro del proceso, cargó el modelo y analizó 5 cuadros en la GPU con 0 intentos de conexión. No dejó archivos nuevos en el proyecto, imágenes o videos en la carpeta temporal ni carpetas `runs`. Lo único que cambió fue el archivo de ajustes de Ultralytics en `data/ajustes_ultralytics`, que Git ignora y que tiene la sincronización apagada (`sync: false`).
+- **Datos sensibles en los 180 archivos versionados y en los 151 commits del historial:**
+  - No hay modelos, videos, bases, imágenes, archivos `.bin` ni `origen.txt`, y ningún archivo pasa de 200 KB.
+  - Las IPs privadas y las URLs con usuario y clave que aparecen son ejemplos de las pruebas, sobre el dominio reservado `camara.test`.
+  - No hay rutas con nombre de usuario.
+
+## Cursor visible al mover el mouse
+**Qué se decidió**
+- Antes, `index.css` ponía `cursor: none` en toda la página del visitante, y el cursor desaparecía apenas pasaba sobre ella.
+- Ahora `cursor.js` lo muestra mientras se mueve y lo oculta tras 3 s quietos (`CURSOR_IDLE_MS`).
+  - Al abrir la página parte oculto.
+  - Solo cuenta un movimiento si cambió la posición en pantalla.
+  - Usa un solo temporizador.
+- `App.jsx` lo activa al montar la página, y `/admin` y `/estadisticas` no cambian.
+
+**Por qué**
+- El cursor se perdía de vista al usar el mouse sobre la pantalla del visitante.
+- En el quiosco nadie mueve el mouse, así que el cursor sigue oculto.
+- Los `mousemove` falsos de Chromium, que llegan cuando la página cambia bajo un mouse quieto, lo dejarían visible para siempre si no se compara la posición.
+
+**Lo que se probó, el 2026-12-19**
+- **Vitest:** 8 pruebas en `cursor.test.js`, con un elemento simulado y temporizadores falsos. Pasan las 262 de la interfaz.
+- **Navegador con el servidor real:**
+  - El cursor partió oculto y apareció al moverlo.
+  - A los 2,5 s seguía visible y a los 3,2 s quedó oculto, aunque llegó un evento sin cambio de posición.
+  - Volvió con un movimiento de 1 píxel.
+  - Con el mouse real del navegador apareció al moverlo y se ocultó solo a los 3,3 s.
+- **`/admin`:** mantuvo el cursor normal (`auto`) sin la clase.
+
+## Resumen del desfile retirado (2026-12-20)
+- Se retira el resumen que aparecía al terminar cada vuelta del desfile, la pantalla «¡Aquí estamos todas!» de 30 s con la grilla de aves. Fue una decisión del equipo, porque ese resumen nunca se aprobó.
+- Ahora, con 2 o más aves, sale una ficha por ave con su entrada de siempre, unos 6,8 s cada una, y al irse la última entra directo la primera. La vuelta se repite mientras sigan varias a la vista. Con una sola ave la ficha queda fija como antes.
+- Se quitaron `ParadeSummary.jsx`, sus estilos, sus textos en `ficha.js`, la constante `PARADE_SUMMARY_MS` y las pruebas que solo cubrían el resumen.
 
 ## Pendientes
+- Error conocido, sin efecto en la demostración: en `_paste_label` (`backend/api/imagen.py`), si un recuadro empieza fuera del cuadro por arriba, la etiqueta queda a media altura en vez de arriba, porque el índice negativo se cuenta desde abajo. Solo afecta a los cuadrados de depuración, que se encienden con `DEXSERVATORIO_DEPURAR_CUADROS=1` y están apagados por defecto. La prueba `test_boxes_outside_the_frame_do_not_fail` no fija esa posición. Se decidió no arreglarlo por ahora.
 - Fase 5, calibración de la dominancia (TRACK_SPECIES_DOMINANCE) con video de la cámara real. Hoy la dominancia se reevalúa en cada cuadro con la ventana de los últimos 2 s mientras la pista siga viva, y por eso confirma pistas que empezaron ambiguas. En cisne.mp4 hubo tres pistas así, con ventanas de 75%, 71% y 71%. Opciones a decidir: (a) decidir una sola vez en los primeros 2 s, y si no hay una especie dominante la pista no se confirma nunca, o (b) medir la proporción sobre toda la vida de la pista y no solo sobre la última ventana. También hay que decidir el valor.
 - Identificar la dirección y el tipo de stream de la cámara real del recinto (marca y modelo, y si entrega MJPEG, RTSP u otro).
 - Elegir y agregar el archivo LICENSE (AGPL-3.0 o una licencia compatible) antes de publicar el repositorio en GitHub.
 - Documentar el origen y la licencia de las imágenes del dataset antes de usarlo o publicarlo.
+- Modo desfile: calibrar con video real el tiempo por ave (con 10 s y 6 aves una vuelta dura unos 65 s) y revisar qué pasa cuando una pista se pierde unos segundos y vuelve, porque el ave sale del ciclo y vuelve a entrar al final.

@@ -93,6 +93,10 @@ class Supervisor:
             reason, code = self._serve()
             if self._stop.is_set():
                 break
+            # solo este codigo detiene al supervisor, una caida con cualquier otro se reinicia como siempre
+            if reason == "salida" and code == settings.STOP_EXIT_CODE:
+                log.info("El servidor se cerró de forma ordenada a pedido. Supervisor detenido sin reiniciarlo")
+                break
             lived = self._clock() - started
             if lived >= settings.SUPERVISOR_STABLE_SECONDS:
                 failures = 0

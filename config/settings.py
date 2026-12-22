@@ -130,11 +130,13 @@ def resolve_unpaced_video(environ=os.environ):
     return env_flag(UNPACED_VIDEO_ENV, environ)
 
 
-# video de la demostracion, iniciar_demo lo elige con esta variable, sin ella se usa la escena actual
-# movimiento es la version con las aves desplazandose en la escena final, se guarda aparte y no es la predeterminada
+# video de la demostracion, iniciar_demo lo elige con esta variable, sin ella se usa la escena desfile
+# desfile, en la escena final las aves llegan volando de a una y al final se quedan las 6 juntas
+# actual es el video anterior, con las 6 juntas desde el inicio de la escena, y movimiento una version de prueba
 DEMO_SCENE_ENV = "DEXSERVATORIO_DEMO_ESCENA"
-DEMO_SCENE_DEFAULT = "actual"
+DEMO_SCENE_DEFAULT = "desfile"
 DEMO_VIDEOS = {
+    "desfile": Path("data") / "videos" / "demo_aves_desfile.mp4",
     "actual": Path("data") / "videos" / "demo_aves_v2.mp4",
     "movimiento": Path("data") / "videos" / "demo_aves_movimiento.mp4",
 }
@@ -230,6 +232,47 @@ DB_BUSY_TIMEOUT_SECONDS = 0.5
 # datos de las especies, editables a mano
 SEED_PATH = BASE_DIR / "data" / "semilla_especies.json"
 
+# respaldo automatico de la base y la semilla, al iniciar, despues de cada guardado del panel /admin,
+# cada 6 horas si la base cambio y al cerrar de forma ordenada
+BACKUP_DIR = USER_DATA_DIR / "respaldos"
+# copia extra en la red local, por ejemplo un NAS, con una ruta UNC como \\NAS\respaldos\dexservatorio
+# la clave del NAS nunca va aqui, se deja en el Administrador de credenciales de Windows
+BACKUP_NETWORK_ENV = "DEXSERVATORIO_RESPALDO_RED"
+# copias que se conservan en las rotaciones inicio y admin, en el equipo y en la red, la periodica usa BACKUP_PERIODIC_KEEP
+BACKUP_KEEP = 7
+# al iniciar no se copia de nuevo si ya hay una copia de inicio verificada mas nueva que esto
+BACKUP_START_INTERVAL_SECONDS = 60 * 60
+# tiempo maximo de cada intento de envio a la red, un NAS apagado no debe colgar el respaldo
+BACKUP_NETWORK_TIMEOUT_SECONDS = 5
+# espera maxima del arranque por la copia local, despues el programa sigue aunque la copia no termine
+BACKUP_START_WAIT_SECONDS = 2
+# copia cada cierto tiempo mientras el programa corre y al cerrarlo, en su propia rotacion
+BACKUP_PERIODIC_SECONDS = 6 * 60 * 60
+BACKUP_PERIODIC_KEEP = 12
+# con esta variable se baja el intervalo, solo para pruebas, nunca menos de BACKUP_PERIODIC_MIN_SECONDS
+BACKUP_PERIODIC_ENV = "DEXSERVATORIO_RESPALDO_PERIODO"
+BACKUP_PERIODIC_MIN_SECONDS = 10
+# tope de la copia al cerrar, local y envio a la red juntos, el cierre nunca espera mas que esto
+BACKUP_SHUTDOWN_LIMIT_SECONDS = 3
+# al cerrar, uvicorn espera esto a que terminen el video y el seguimiento abiertos, despues los corta
+# sin este tope una pestana abierta impedia llegar al cierre de la aplicacion y a su copia
+SERVER_GRACEFUL_SHUTDOWN_SECONDS = 1
+
+
+def resolve_backup_period(environ=os.environ):
+    # segundos entre copias periodicas, un valor que no sirve deja las 6 horas
+    value = environ.get(BACKUP_PERIODIC_ENV, "").strip()
+    try:
+        return max(BACKUP_PERIODIC_MIN_SECONDS, int(value)) if value else BACKUP_PERIODIC_SECONDS
+    except ValueError:
+        return BACKUP_PERIODIC_SECONDS
+
+
+def resolve_backup_network(environ=os.environ):
+    # ruta de red para las copias, vacia si no hay destino configurado
+    value = environ.get(BACKUP_NETWORK_ENV, "").strip().strip('"')
+    return Path(os.path.expandvars(value)) if value else None
+
 # clases del modelo en orden, las exporta un script de la fase 2
 CLASSES_PATH = BASE_DIR / "data" / "clases_modelo.json"
 
@@ -298,6 +341,11 @@ HEALTH_INFERENCE_STALE_SECONDS = 30
 RESTART_BACKOFF_SECONDS = (5, 10, 30, 60)
 # si el servidor funciono este tiempo, las caidas seguidas vuelven a contar desde cero
 SUPERVISOR_STABLE_SECONDS = 300
+# codigo de salida del servidor cuando se le pidio cerrar de forma ordenada con POST /api/cerrar
+# el supervisor lo toma como detener y no lo reinicia, cualquier otro codigo se reinicia como siempre
+STOP_EXIT_CODE = 10
+# codigo de salida si uvicorn no llego a arrancar, por ejemplo con el puerto ocupado, el mismo de uvicorn.run
+SERVER_STARTUP_FAILURE_EXIT_CODE = 3
 # codigo de salida del servidor cuando no puede arrancar por un error de configuracion
 # falta la fuente de las etiquetas, el origen del video, la base o el modelo, o las clases no coinciden
 CONFIG_ERROR_EXIT_CODE = 2

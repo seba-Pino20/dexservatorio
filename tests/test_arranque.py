@@ -22,7 +22,10 @@ CLASSES = ["cisne_de_cuello_negro", "tagua_comun", "queltehue", "loica", "martin
 # --- coherencia de clases ---
 
 def test_matching_classes_pass_in_any_order():
-    validate_classes(CLASSES, list(reversed(CLASSES)))
+    assert validate_classes(CLASSES, list(reversed(CLASSES))) is None
+    # el orden no importa, pero una clase de menos si
+    with pytest.raises(StartupError, match="Solo en el modelo"):
+        validate_classes(CLASSES, list(reversed(CLASSES))[1:])
 
 
 def test_difference_in_classes_names_both_sides():
@@ -91,11 +94,21 @@ def test_server_exits_with_the_config_error_code_on_an_invalid_image_size(monkey
 
 # --- script de arranque ---
 
+@pytest.fixture(autouse=True)
+def no_real_backup(monkeypatch):
+    # el arranque no debe copiar la base real de la carpeta de datos durante las pruebas
+    def done(kind):
+        event = threading.Event()
+        event.set()
+        return event
+
+    monkeypatch.setattr(iniciar_servidor, "start_backup", done)
+
 def test_server_logs_the_image_size_in_use(monkeypatch, capsys):
     monkeypatch.setattr(iniciar_servidor, "preflight", lambda: "origen")
     monkeypatch.setattr(iniciar_servidor, "build_pipeline", lambda source: object())
-    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline: "app")
-    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: None)
+    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline, **kwargs: "app")
+    monkeypatch.setattr(iniciar_servidor, "serve", lambda app, stop, **kwargs: 0)
     monkeypatch.setattr(settings, "IMAGE_SIZE", 1280)
     assert iniciar_servidor.main() == 0
     assert "imgsz: 1280" in capsys.readouterr().err
@@ -105,8 +118,8 @@ def test_server_listens_only_on_the_local_address(monkeypatch):
     calls = {}
     monkeypatch.setattr(iniciar_servidor, "preflight", lambda: "origen")
     monkeypatch.setattr(iniciar_servidor, "build_pipeline", lambda source: object())
-    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline: "app")
-    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: calls.update(app=app, **kwargs))
+    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline, **kwargs: "app")
+    monkeypatch.setattr(iniciar_servidor, "serve", lambda app, stop, **kwargs: calls.update(app=app, **kwargs) or 0)
     # Sin la variable del modo red, sin importar lo que haya en la consola donde se corra la prueba
     monkeypatch.setattr(settings, "LISTEN_HOST", settings.resolve_listen_host({}))
     assert iniciar_servidor.main() == 0
@@ -119,8 +132,8 @@ def test_server_listens_on_the_network_only_in_network_mode_and_says_so(monkeypa
     calls = {}
     monkeypatch.setattr(iniciar_servidor, "preflight", lambda: "origen")
     monkeypatch.setattr(iniciar_servidor, "build_pipeline", lambda source: object())
-    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline: "app")
-    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: calls.update(app=app, **kwargs))
+    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline, **kwargs: "app")
+    monkeypatch.setattr(iniciar_servidor, "serve", lambda app, stop, **kwargs: calls.update(app=app, **kwargs) or 0)
     monkeypatch.setattr(settings, "LISTEN_HOST", settings.resolve_listen_host({settings.NETWORK_ENV: "1"}))
     assert iniciar_servidor.main() == 0
     assert calls["host"] == "0.0.0.0" and calls["port"] == settings.PORT
@@ -131,8 +144,8 @@ def server_arguments(monkeypatch):
     calls = {}
     monkeypatch.setattr(iniciar_servidor, "preflight", lambda: "origen")
     monkeypatch.setattr(iniciar_servidor, "build_pipeline", lambda source: object())
-    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline: "app")
-    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: calls.update(kwargs))
+    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline, **kwargs: "app")
+    monkeypatch.setattr(iniciar_servidor, "serve", lambda app, stop, **kwargs: calls.update(kwargs) or 0)
     assert iniciar_servidor.main() == 0
     return calls
 
@@ -273,8 +286,8 @@ def test_server_exits_with_the_config_error_code_on_an_invalid_rotation(monkeypa
 def test_server_logs_the_rotation_in_use(monkeypatch, capsys):
     monkeypatch.setattr(iniciar_servidor, "preflight", lambda: "origen")
     monkeypatch.setattr(iniciar_servidor, "build_pipeline", lambda source: object())
-    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline: "app")
-    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: None)
+    monkeypatch.setattr(iniciar_servidor, "create_app", lambda pipeline, **kwargs: "app")
+    monkeypatch.setattr(iniciar_servidor, "serve", lambda app, stop, **kwargs: 0)
     monkeypatch.setattr(settings, "ROTATION_SECONDS", 10)
     assert iniciar_servidor.main() == 0
     assert "rotacion de la ficha: 10 s" in capsys.readouterr().err

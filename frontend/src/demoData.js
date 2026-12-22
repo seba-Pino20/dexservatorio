@@ -108,15 +108,54 @@ export function getDemoTracking(elapsedSeconds) {
   return base
 }
 
+// desfile de prueba sin servidor, con ?desfile=5 en la direccion se ven 5 aves a la vista a la vez, cada una con su
+// pista confirmada, para revisar el modo desfile, sin el parametro, o fuera de 2 a 6, el modo demostracion es el de siempre
+export function readDemoParade(search) {
+  const value = Number(new URLSearchParams(search || '').get('desfile'))
+  return Number.isInteger(value) && value >= 2 && value <= DEMO_SPECIES.length ? value : 0
+}
+
+const DEMO_PARADE = readDemoParade(typeof window === 'undefined' ? '' : window.location.search)
+
+// count aves quietas en una grilla, con un vaiven leve, cada una se confirma a los 2 s como en el servidor
+export function getDemoParadeTracking(elapsedSeconds, count) {
+  const base = { ...DEMO_VIDEO, secuencia: Math.floor(elapsedSeconds * 10), pistas: [] }
+  const columns = Math.ceil(count / 2)
+  for (let i = 0; i < count; i += 1) {
+    // entran de a una, medio segundo entre cada una
+    const age = elapsedSeconds - i * 0.5
+    if (age < 0) {
+      continue
+    }
+    const confirmed = age >= DEMO_CONFIRM_SECONDS
+    const x = (DEMO_VIDEO.ancho * (0.5 + (i % columns))) / columns + 30 * Math.sin(elapsedSeconds * 0.6 + i)
+    const y = DEMO_VIDEO.alto * (i < columns ? 0.32 : 0.7) + 15 * Math.cos(elapsedSeconds * 0.8 + i)
+    base.pistas.push({
+      id: i + 1,
+      estado: confirmed ? 'confirmada' : 'analizando',
+      edad: age,
+      visible: true,
+      bbox: [x - 80, y - 55, x + 80, y + 55],
+      clase: confirmed ? DEMO_SPECIES[i].codigo_clase : null,
+    })
+  }
+  return base
+}
+
+// seguimiento de mentira que usa el recuadro, el de siempre o el del desfile de prueba
+export function getDemoTrackingFor(elapsedSeconds, paradeCount = DEMO_PARADE) {
+  return paradeCount ? getDemoParadeTracking(elapsedSeconds, paradeCount) : getDemoTracking(elapsedSeconds)
+}
+
 export function isDemoMode(env = import.meta.env) {
   return String(env?.VITE_MODO_DEMO).toLowerCase() === 'true'
 }
 
-export function getDemoResponse() {
+export function getDemoResponse(paradeCount = DEMO_PARADE) {
   return {
     rotation_seconds: 20,
     video_status: 'ok',
     fps_informativo: 25.0,
-    aves: DEMO_SPECIES,
+    aves: paradeCount ? DEMO_SPECIES.slice(0, paradeCount) : DEMO_SPECIES,
   }
 }

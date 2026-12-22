@@ -78,7 +78,12 @@ def test_label_is_moved_to_fit_at_the_right_and_bottom_edges():
 
 
 def test_boxes_outside_the_frame_do_not_fail():
-    draw_detections(blank(100, 100), [det(bbox=(-50, -50, 500, 500))], NAMES)
+    frame = blank(100, 100)
+    annotated = draw_detections(frame, [det(bbox=(-50, -50, 500, 500))], NAMES)
+    # mismo tamano, el cuadro original sin tocar y la etiqueta dibujada dentro del cuadro
+    assert annotated.shape == frame.shape
+    assert not frame.any()
+    assert annotated.any()
 
 
 def test_unknown_class_uses_its_code_as_name():

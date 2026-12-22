@@ -4,11 +4,11 @@ import posixpath
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.api.admin import FORBIDDEN_TEXT as ADMIN_FORBIDDEN_TEXT, add_admin_routes, admin_page_allowed
+from backend.api.admin import FORBIDDEN_TEXT as ADMIN_FORBIDDEN_TEXT, add_admin_routes, admin_page_allowed, host_name
 from backend.api.estadisticas import FORBIDDEN_TEXT, access_allowed, add_stats_routes, scope_host
 from backend.api.imagen import no_signal_jpeg, to_data_uri
 from backend.db.connection import connect
@@ -21,6 +21,7 @@ STREAM_SAFETY_SECONDS = 0.25
 PLACEHOLDER_INTERVAL_SECONDS = 1.0
 TRACKING_KEEPALIVE_SECONDS = 10.0
 NO_STORE = {"Cache-Control": "no-store"}
+STOP_FORBIDDEN_TEXT = "El cierre solo se puede pedir desde este equipo."
 # no-cache no impide guardar el archivo, obliga a preguntar al servidor si cambio antes de usarlo
 HTML_CACHE_CONTROL = "no-cache"
 ASSETS_CACHE_CONTROL = "public, max-age=31536000, immutable"
@@ -134,14 +135,20 @@ class FrontendFiles(StaticFiles):
         return response
 
 
-def create_app(pipeline, db_path=settings.DB_PATH, dist_dir=settings.FRONTEND_DIST_DIR, seed_path=settings.SEED_PATH):
+def create_app(pipeline, db_path=settings.DB_PATH, dist_dir=settings.FRONTEND_DIST_DIR, seed_path=settings.SEED_PATH,
+               on_species_saved=None, backup=None, on_stop_request=None):
     @asynccontextmanager
     async def lifespan(app):
         pipeline.start()
+        # copia periodica mientras corre y una ultima al cerrar de forma ordenada, despues de detener el registro
+        if backup is not None:
+            backup.start()
         try:
             yield
         finally:
             pipeline.stop()
+            if backup is not None:
+                await asyncio.to_thread(backup.stop)
 
     # sin documentacion automatica, sus paginas cargan archivos desde internet
     app = FastAPI(title="Dexservatorio", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -194,10 +201,21 @@ def create_app(pipeline, db_path=settings.DB_PATH, dist_dir=settings.FRONTEND_DI
         # solo lectura, no toca la base ni la deteccion, lo usa el supervisor
         return JSONResponse(pipeline.health(), headers=NO_STORE)
 
+    # cierre ordenado pedido por detener_demo.bat, solo desde 127.0.0.1 y nunca desde la red, la interfaz no la usa
+    if on_stop_request is not None:
+        @app.post("/api/cerrar")
+        async def stop_request(request: Request):
+            client = request.client.host if request.client else None
+            if (client != settings.HOST or host_name(request) != settings.HOST or "origin" in request.headers
+                    or request.headers.get(settings.ADMIN_HEADER) != "1"):
+                return PlainTextResponse(STOP_FORBIDDEN_TEXT, status_code=403, headers=NO_STORE)
+            on_stop_request()
+            return JSONResponse({"cerrando": True}, status_code=202, headers=NO_STORE)
+
     # estadisticas de los avistamientos, solo lectura y por defecto solo desde este equipo
     add_stats_routes(app, db_path, dist_dir)
     # edicion de los textos de las fichas, solo desde este equipo
-    add_admin_routes(app, db_path, dist_dir, seed_path)
+    add_admin_routes(app, db_path, dist_dir, seed_path, on_species_saved)
 
     # los archivos estaticos se montan al final para no tapar /api ni /video
     dist_path = Path(dist_dir)

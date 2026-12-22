@@ -1,4 +1,5 @@
 import sqlite3
+import sys
 from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request
@@ -49,7 +50,7 @@ def require_admin_write(request: Request):
         raise HTTPException(status_code=403, detail=FORBIDDEN_TEXT)
 
 
-def add_admin_routes(app, db_path, dist_dir, seed_path):
+def add_admin_routes(app, db_path, dist_dir, seed_path, on_saved=None):
     page = Path(dist_dir) / settings.ADMIN_PAGE
 
     @app.get("/admin", dependencies=[Depends(require_admin)])
@@ -98,4 +99,10 @@ def add_admin_routes(app, db_path, dist_dir, seed_path):
         except sqlite3.Error:
             return JSONResponse({"errores": {"_": "No se pudo guardar, la base está ocupada. Intente de nuevo."}},
                                 status_code=503, headers=NO_STORE)
+        # el respaldo corre en segundo plano, si no puede iniciar el guardado ya quedo hecho igual
+        if on_saved is not None:
+            try:
+                on_saved()
+            except Exception as error:
+                print(f"respaldo: no se pudo iniciar el respaldo del panel: {error}", file=sys.stderr, flush=True)
         return JSONResponse({"especie": sheet, "semilla": seed}, headers=NO_STORE)

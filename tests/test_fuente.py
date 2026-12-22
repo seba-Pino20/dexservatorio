@@ -2,6 +2,7 @@ import importlib.util
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 import pytest
 from PIL import ImageFont
 
@@ -50,7 +51,10 @@ def test_unreadable_font_gives_a_clear_error(monkeypatch):
 
 
 def test_check_font_passes_with_the_real_font():
-    check_font()
+    assert check_font() is None
+    # la fuente real dibuja la ene distinta del simbolo de caracter faltante
+    font = fuente.load_font(fuente.CHECK_FONT_SIZE)
+    assert not np.array_equal(fuente._glyph_bitmap(font, "ñ"), fuente._glyph_bitmap(font, fuente.MISSING_GLYPH))
 
 
 def test_check_font_fails_when_the_font_cannot_draw_the_accent_and_enye(monkeypatch):

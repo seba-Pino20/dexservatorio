@@ -16,7 +16,7 @@ export const BOX_RADIUS_MAX_PX = 30
 export const BOX_STROKE_PX = 3
 export const BOX_UNDER_STROKE_PX = 7
 export const BOX_UNDER_OPACITY = 0.4
-// borde oscuro muy fino pegado a cada lado del trazo, el cian se pierde sobre cielos claros sin el
+// borde oscuro muy fino pegado a cada lado del trazo, el turquesa se pierde sobre cielos claros sin el
 export const BOX_EDGE_PX = 1
 export const BOX_EDGE_OPACITY = 0.85
 // brillo suave en el borde drop-shadow y su color, blanco translucido
@@ -31,7 +31,7 @@ export const SCREEN_EDGE_INSET_PX = 4
 // ---------------------------------------------------------------------------------------------------------
 
 // tiempos del recuadro, milisegundos o segundos, a velocidad normal
-export const CLOSE_MS = 250 // de blanco a cian al confirmar
+export const CLOSE_MS = 250 // de blanco a turquesa al confirmar
 export const FADE_MS = 300 // se desvanece cuando el ave se va
 // el recuadro aparece cuando la pista lleva este tiempo de vida, con un fundido de entrada corto, asi no
 // se dibuja sobre detecciones sueltas que desaparecen enseguida
@@ -40,8 +40,8 @@ export const FADE_IN_MS = 150
 export const STALE_MS = 1500
 
 // color del recuadro confirmado, de su destello y del trazo hasta la ficha, en un solo lugar
-// es el mismo cian de los acentos de la ficha, --accent en index.css, una prueba revisa que coincidan
-export const BOX_COLOR = '#8ee8ff'
+// es el turquesa de marca del parque, el mismo --accent de index.css, una prueba revisa que coincidan
+export const BOX_COLOR = '#00b6dd'
 export const ANALYZING_COLOR = [255, 255, 255]
 export const CONFIRMED_COLOR = [1, 3, 5].map((start) => parseInt(BOX_COLOR.slice(start, start + 2), 16))
 

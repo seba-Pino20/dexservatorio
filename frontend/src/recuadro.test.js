@@ -64,7 +64,7 @@ describe('ajustes del recuadro', () => {
     expect(BOX_STROKE_PX).toBe(3)
     expect(BOX_UNDER_STROKE_PX).toBe(7)
     expect(BOX_UNDER_OPACITY).toBe(0.4)
-    // borde oscuro de 1 px a cada lado del trazo, para que el cian se lea sobre cielos claros
+    // borde oscuro de 1 px a cada lado del trazo, para que el turquesa se lea sobre cielos claros
     expect(BOX_EDGE_PX).toBe(1)
     expect(BOX_EDGE_OPACITY).toBeGreaterThanOrEqual(0.8)
     expect(BOX_STROKE_PX + 2 * BOX_EDGE_PX).toBeLessThan(BOX_UNDER_STROKE_PX)
@@ -425,10 +425,10 @@ describe('estilos de los dos paneles', () => {
     expect(css).toMatch(/\.screen\s*\{[^}]*gap:\s*var\(--panel-gap\)/)
   })
 
-  it('el video es una tarjeta con borde y fondo negro, y la ficha un panel claro con el borde cian del recuadro', () => {
+  it('el video es una tarjeta con borde y fondo negro, y la ficha un panel claro con el borde turquesa del recuadro', () => {
     expect(css).toMatch(/\.video-area\s*\{[^}]*background-color:\s*#000000[^}]*border:\s*var\(--card-border\)/)
     expect(css).toMatch(/\.side-panel\s*\{[^}]*border:\s*max\(3px,\s*0\.35vh\)\s*solid\s*var\(--accent\)/)
-    // el marco de la foto usa el mismo cian del recuadro del video
+    // el marco de la foto usa el mismo turquesa del recuadro del video
     expect(css).toMatch(/\.kid-frame\s*\{[^}]*border:\s*max\(5px,\s*0\.6vh\)\s*solid\s*var\(--accent\)/)
   })
 
@@ -438,12 +438,15 @@ describe('estilos de los dos paneles', () => {
     expect(css).toMatch(/\.bird-panel\s*\{[^}]*transition:\s*opacity 300ms/)
   })
 
-  it('la línea entre los paneles mide al menos 3 px y usa el celeste de acento', () => {
+  it('la línea entre los paneles mide al menos 3 px y usa el turquesa de acento', () => {
     expect(css).toMatch(/--separator-width:\s*max\(3px,\s*0\.37vh\)/)
-    expect(css).toMatch(/--accent:\s*#8ee8ff/)
+    expect(css).toMatch(/--accent:\s*#00b6dd/)
     expect(css).toMatch(/\.screen::after\s*\{[^}]*width:\s*var\(--separator-width\)[^}]*background-color:\s*var\(--accent\)/)
-    // 0,37 vh en 1080p son 4 px
-    expect(0.37 * 10.8).toBeGreaterThanOrEqual(3.9)
+    // el ancho que resulta del valor del css en las dos pantallas de prueba, 1366x768 y 1920x1080
+    const [, minPx, vh] = css.match(/--separator-width:\s*max\((\d+(?:\.\d+)?)px,\s*(\d+(?:\.\d+)?)vh\)/)
+    const widthAt = (height) => Math.max(Number(minPx), (Number(vh) * height) / 100)
+    expect(widthAt(768)).toBe(3)
+    expect(widthAt(1080)).toBeCloseTo(4, 1)
   })
 
   it('el nombre común es el texto más grande y crece con la pantalla', () => {
@@ -478,19 +481,19 @@ describe('desvanecimiento y color', () => {
     expect(fadeOpacity(-50)).toBe(1)
   })
 
-  it('el color pasa de blanco al cian de la ficha', () => {
-    expect(mixColor([255, 255, 255], [142, 232, 255], 0)).toBe('rgb(255, 255, 255)')
-    expect(mixColor([255, 255, 255], [142, 232, 255], 1)).toBe('rgb(142, 232, 255)')
-    expect(mixColor([255, 255, 255], [142, 232, 255], 0.5)).toBe('rgb(199, 244, 255)')
+  it('el color pasa de blanco al turquesa de la ficha', () => {
+    expect(mixColor([255, 255, 255], [0, 182, 221], 0)).toBe('rgb(255, 255, 255)')
+    expect(mixColor([255, 255, 255], [0, 182, 221], 1)).toBe('rgb(0, 182, 221)')
+    expect(mixColor([255, 255, 255], [0, 182, 221], 0.5)).toBe('rgb(128, 219, 238)')
   })
 
-  it('el recuadro usa exactamente el cian de los acentos de la ficha y su brillo sale del mismo color', () => {
+  it('el recuadro usa exactamente el turquesa de los acentos de la ficha y su brillo sale del mismo color', () => {
     const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8')
     const accent = css.match(/--accent:\s*(#[0-9a-fA-F]{6})/)[1]
     expect(BOX_COLOR).toBe(accent)
-    expect(BOX_COLOR).toBe('#8ee8ff')
-    expect(CONFIRMED_COLOR).toEqual([142, 232, 255])
-    expect(boxGlowColor(0.9)).toBe('rgba(142, 232, 255, 0.9)')
+    expect(BOX_COLOR).toBe('#00b6dd')
+    expect(CONFIRMED_COLOR).toEqual([0, 182, 221])
+    expect(boxGlowColor(0.9)).toBe('rgba(0, 182, 221, 0.9)')
   })
 
   it('ya no queda amarillo en el recuadro, su destello ni el trazo', () => {
@@ -629,23 +632,23 @@ describe('cuadro de un recuadro', () => {
     expect(frameOf({ ...item, fadingSince: 0 }, 225).opacity).toBeCloseTo(0.25)
   })
 
-  it('un recuadro ya confirmado se ve completo y cian', () => {
+  it('un recuadro ya confirmado se ve completo y turquesa', () => {
     const frame = frameOf(trackAt(7, 'confirmada'), 0)
     expect(frame.opacity).toBe(1)
     expect(frame.closed).toBe(true)
-    expect(frame.color).toBe('rgb(142, 232, 255)')
+    expect(frame.color).toBe('rgb(0, 182, 221)')
   })
 
-  it('al confirmarse pasa de blanco a cian en 250 ms', () => {
+  it('al confirmarse pasa de blanco a turquesa en 250 ms', () => {
     const first = applyTrackingMessage({}, message([track({ edad: 1.9 })]), 0).tracks
     const confirmed = applyTrackingMessage(first, message([track({ estado: 'confirmada', edad: 2 })]), 100).tracks[1]
     const during = frameOf(confirmed, 100 + CLOSE_MS / 2)
     expect(during.closed).toBe(false)
     expect(during.color).not.toBe('rgb(255, 255, 255)')
-    expect(during.color).not.toBe('rgb(142, 232, 255)')
+    expect(during.color).not.toBe('rgb(0, 182, 221)')
     const done = frameOf(confirmed, 100 + CLOSE_MS)
     expect(done.closed).toBe(true)
-    expect(done.color).toBe('rgb(142, 232, 255)')
+    expect(done.color).toBe('rgb(0, 182, 221)')
   })
 
   it('se desvanece en 300 ms y después ya no se dibuja', () => {

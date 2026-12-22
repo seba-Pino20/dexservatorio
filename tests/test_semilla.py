@@ -51,7 +51,7 @@ def test_changed_json_updates_row_without_adding_one(conn, tmp_path):
     assert conn.execute("SELECT COUNT(*) FROM especie").fetchone()[0] == 6
 
 
-def test_seed_file_has_all_fields_and_provisional_description():
+def test_seed_has_six_species_with_all_fields_and_a_short_exclaimed_description():
     data = read_seed()
     assert len(data) == 6
     for item in data:
@@ -91,7 +91,7 @@ def test_load_script_can_run_twice_without_duplicates(tmp_path, monkeypatch):
     conn.close()
 
 
-def test_conservation_status_matches_the_ministry_for_the_verified_species():
+def test_swan_and_chucao_sheets_say_they_are_not_in_danger():
     # Cygnus melancoryphus, 16 proceso de clasificacion, DS 16/2020 MMA, y Scelorchilus rubecula, 14 proceso, DS 79/2018 MMA
     species = {item["codigo_clase"]: item for item in json.loads(settings.SEED_PATH.read_text(encoding="utf-8"))}
     # la ficha infantil dice Preocupación Menor (LC) con palabras simples, en la voz del ave

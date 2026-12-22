@@ -113,7 +113,7 @@ if not exist "data\dexservatorio.db" (
     )
 )
 if not exist "models\modelo_aves_humedal.pt" echo AVISO: falta models\modelo_aves_humedal.pt. Copie de nuevo la carpeta completa del paquete antes de iniciar.
-if not exist "data\videos\demo_aves_v2.mp4" echo AVISO: falta data\videos\demo_aves_v2.mp4. Copie de nuevo la carpeta completa del paquete antes de la demostracion.
+if not exist "data\videos\demo_aves_desfile.mp4" echo AVISO: falta data\videos\demo_aves_desfile.mp4. Copie de nuevo la carpeta completa del paquete antes de la demostracion.
 
 echo.
 ".venv\Scripts\python.exe" -c "import torch; from backend.inferencia.dispositivo import resolve_device; d=resolve_device(); print('PyTorch:', torch.__version__); print('Dispositivo que usara el programa:', 'CPU' if d=='cpu' else 'GPU')"

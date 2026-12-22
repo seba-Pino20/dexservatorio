@@ -434,13 +434,16 @@ def test_the_streams_stop_listening_when_the_client_leaves():
 
 def test_a_notification_after_the_loop_closed_does_not_fail():
     pipeline = FakePipeline(jpeg=small_jpeg(), jpeg_id=1)
-
-    async def open_stream():
-        stream = mjpeg_stream(pipeline)
-        await stream.__anext__()
-
-    asyncio.run(open_stream())
+    # el lazo se cierra a mano, sin cerrar el generador, asi el aviso sigue suscrito como en un cierre brusco
+    # con asyncio.run el generador se cerraba al final y el aviso ya no llegaba a nadie
+    loop = asyncio.new_event_loop()
+    stream = mjpeg_stream(pipeline)
+    first = loop.run_until_complete(stream.__anext__())
+    loop.close()
+    assert first == mjpeg_part(pipeline.jpeg)
+    assert len(pipeline.subscribers) == 1
     pipeline.notify()  # el lazo ya se cerró: el aviso se ignora sin romper nada
+    assert len(pipeline.subscribers) == 1
 
 
 # --- /api/seguimiento (canal SSE) ---

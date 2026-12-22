@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import TypeText from './TypeText.jsx'
 import { PHOTO_CAPTION, typedTexts, typingPhase, typingPlan, typingStartFor } from './escritura.js'
 import { FoodIcon, Landscape, NestIcon, ShieldIcon, StarIcon } from './FichaDibujos.jsx'
-import { EMPTY_TEXT, EMPTY_TITLE, animationVariables, nextEntry, prefersReducedMotion } from './ficha.js'
+import { EMPTY_TEXT, EMPTY_TITLE, animationVariables, nextEntry, prefersReducedMotion, showsEmptyMessage } from './ficha.js'
+import { paradeVariables } from './desfile.js'
 
-function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
+// parade indica que esta el modo desfile, leaving que la ficha se esta yendo para dar paso a la siguiente ave
+function BirdModal({ bird, lastBird, sequence = null, onTypingChange, parade = false, leaving = false }) {
   const activeBird = bird || lastBird
   const isVisible = Boolean(bird)
 
@@ -12,7 +14,8 @@ function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
   const code = isVisible ? bird.codigo_clase : null
   const [entry, setEntry] = useState({ code: null, key: 0, held: false, arriveAt: 0, sequenceId: null })
   if (entry.code !== code) {
-    setEntry(nextEntry(entry, code, sequence))
+    // swap marca la ficha que entra porque el desfile paso de una ave a otra, con menos movimiento entra con un fundido
+    setEntry({ ...nextEntry(entry, code, sequence), swap: parade && entry.code !== null && code !== null })
   }
 
   // si la ficha aparece porque una pista se acaba de confirmar, espera a que llegue el trazo viajero
@@ -35,6 +38,8 @@ function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
     frameId = requestAnimationFrame(wait)
     return () => cancelAnimationFrame(frameId)
   }, [held, entry.arriveAt, entry.key])
+
+  const emptyShown = showsEmptyMessage({ visible: isVisible, held, swap: entry.swap })
 
   // que se escribe, cuando y a que velocidad
   const texts = typedTexts(activeBird || {})
@@ -102,7 +107,12 @@ function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
     }
 
     // si el navegador cancela las animaciones de la ficha, el texto no puede quedar a medias
-    function onCancel() {
+    // el paisaje de la foto es decorativo, el navegador lo puede reiniciar, por ejemplo al encenderse o apagarse el
+    // desfile, y eso no debe dar por terminada la escritura
+    function onCancel(event) {
+      if (event && event.target instanceof Element && event.target.closest('.landscape')) {
+        return
+      }
       announceEnd()
       setPhase(typingPhase(0, 0, true))
     }
@@ -139,15 +149,15 @@ function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
     <>
       {/* sin aves el panel no desaparece, asi el video no cambia de tamano, muestra un mensaje tranquilo */}
       <Landscape />
-      <div className={`panel-empty ${isVisible ? 'is-hidden' : 'is-visible'}`} aria-hidden={isVisible}>
+      <div className={`panel-empty ${emptyShown ? 'is-visible' : 'is-hidden'}`} aria-hidden={!emptyShown}>
         <p className="panel-empty-title">{EMPTY_TITLE}</p>
         <p className="panel-empty-text">{EMPTY_TEXT}</p>
       </div>
       <aside
       key={entry.key}
       ref={asideRef}
-      className={`bird-panel ${isVisible ? 'is-visible' : 'is-hidden'}${held ? ' is-held' : ''}${phase >= 1 ? ' is-typed' : ''}${phase >= 2 ? ' is-calm' : ''}`}
-      style={animationVariables()}
+      className={`bird-panel ${isVisible ? 'is-visible' : 'is-hidden'}${held ? ' is-held' : ''}${phase >= 1 ? ' is-typed' : ''}${phase >= 2 ? ' is-calm' : ''}${entry.swap ? ' is-swap' : ''}${leaving ? ' is-leaving' : ''}`}
+      style={{ ...animationVariables(), ...paradeVariables() }}
       aria-hidden={!isVisible || held}
     >
       {activeBird && (
@@ -165,8 +175,8 @@ function BirdModal({ bird, lastBird, sequence = null, onTypingChange }) {
             </div>
             <figcaption className="kid-bubble">
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10" cy="10" r="6" fill="#8ee8ff" stroke="#13232b" strokeWidth="2.4" />
-                <path d="M14.5 14.5L20 20" stroke="#13232b" strokeWidth="3" strokeLinecap="round" />
+                <circle cx="10" cy="10" r="6" fill="#00b6dd" stroke="#272626" strokeWidth="2.4" />
+                <path d="M14.5 14.5L20 20" stroke="#272626" strokeWidth="3" strokeLinecap="round" />
               </svg>
               <span>{PHOTO_CAPTION}</span>
             </figcaption>

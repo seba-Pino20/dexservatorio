@@ -2,8 +2,8 @@
 setlocal EnableExtensions
 
 rem Demostracion: levanta el supervisor sin ventana y abre el navegador normal, sin modo quiosco.
-rem usa siempre data\videos\demo_aves_v2.mp4, aunque haya un origen guardado o la variable DEXSERVATORIO_VIDEO_SOURCE
-rem con DEXSERVATORIO_DEMO_ESCENA=movimiento usa en su lugar data\videos\demo_aves_movimiento.mp4, las aves se mueven
+rem usa siempre data\videos\demo_aves_desfile.mp4, aunque haya un origen guardado o la variable DEXSERVATORIO_VIDEO_SOURCE
+rem con DEXSERVATORIO_DEMO_ESCENA=actual usa data\videos\demo_aves_v2.mp4 y con movimiento data\videos\demo_aves_movimiento.mp4
 rem y fija el tiempo por ficha en 10 s con DEXSERVATORIO_ROTACION, solo en este archivo
 rem No pide datos. Para cerrar todo: detener_demo.bat
 rem Si esta definida DEXSERVATORIO_SIN_NAVEGADOR no se abre el navegador ni se espera una tecla al fallar.
@@ -26,11 +26,11 @@ if not exist "models\modelo_aves_humedal.pt" (
     echo Falta el modelo en models\modelo_aves_humedal.pt. Copie de nuevo la carpeta completa del paquete.
     goto :fail
 )
-rem el video sale de config\settings.py segun DEXSERVATORIO_DEMO_ESCENA, sin la variable es demo_aves_v2.mp4
+rem el video sale de config\settings.py segun DEXSERVATORIO_DEMO_ESCENA, sin la variable es demo_aves_desfile.mp4
 set "DEMO_VIDEO="
 for /f "usebackq delims=" %%V in (`.venv\Scripts\python.exe -m scripts.video_demo`) do set "DEMO_VIDEO=%%V"
 if not defined DEMO_VIDEO (
-    echo Revise DEXSERVATORIO_DEMO_ESCENA, solo puede ser actual o movimiento.
+    echo Revise DEXSERVATORIO_DEMO_ESCENA, solo puede ser desfile, actual o movimiento.
     goto :fail
 )
 if not exist "%DEMO_VIDEO%" (

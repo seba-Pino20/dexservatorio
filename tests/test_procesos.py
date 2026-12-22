@@ -124,8 +124,12 @@ def test_kill_tree_ignores_a_process_that_no_longer_exists(monkeypatch):
     def missing(pid):
         raise psutil.NoSuchProcess(pid)
 
+    waited = []
     monkeypatch.setattr(psutil, "Process", missing)
-    kill_tree(99)
+    monkeypatch.setattr(psutil, "wait_procs", lambda procs, timeout: waited.append(procs))
+    # sin proceso no hay nada que terminar ni que esperar
+    assert kill_tree(99) is None
+    assert waited == []
 
 
 def test_kill_tree_ignores_a_child_that_ended_meanwhile(monkeypatch):
