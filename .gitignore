@@ -38,3 +38,7 @@ origen.txt.tmp
 # el motor de tensorrt y el onnx intermedio se crean en el jetson y dependen de su gpu
 *.engine
 *.onnx
+
+# el modelo entrenado y el video de demostracion si van al repositorio publicado
+!models/modelo_aves_humedal.pt
+!data/videos/demo_aves_desfile.mp4

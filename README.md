@@ -33,10 +33,12 @@ Crea el entorno virtual e instala lo necesario para ejecutar. Elige solo la vers
 - Paquete de Windows: los `.bat` de la raíz, `instalar_requisitos.bat`, `instalar_requisitos_cpu.bat`, `iniciar_demo.bat`, `iniciar_red.bat`, `detener_demo.bat` y `limpiar_demo.bat`.
 - Los scripts para generar los paquetes y las pruebas son del repositorio y no viajan en los paquetes.
 
-## Modelo y videos
-El modelo entrenado y los videos de demostración no están en este repositorio por su tamaño. Se descargan desde ENLACE_DRIVE.
-- `modelo_aves_humedal.pt` va dentro de `models\`.
-- Los videos `.mp4` y su `CREDITOS.md` van dentro de `data\videos\`.
+## Modelo y video de demostración
+El modelo entrenado y el video de demostración ya vienen incluidos en el repositorio:
+- `models/modelo_aves_humedal.pt`, el modelo que reconoce las 6 especies.
+- `data/videos/demo_aves_desfile.mp4`, el video que usa `iniciar_demo.bat`.
+
+Los créditos y las licencias del material del video están en `data/videos/CREDITOS.md`.
 
 ## Pruebas
 Las pruebas de Windows están en el repositorio: las de Python en `tests/` y las de la interfaz junto a su código, en `frontend/src/` (archivos `*.test.js`). Ninguna escribe en archivos del repositorio. Las que usan la base o la semilla trabajan sobre copias en una carpeta temporal.
