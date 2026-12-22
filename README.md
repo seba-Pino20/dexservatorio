@@ -29,7 +29,7 @@ Crea el entorno virtual e instala lo necesario para ejecutar. Elige solo la vers
 - La base de avistamientos y la semilla se respaldan solas, al iniciar el programa, después de cada guardado en `/admin`, cada 6 horas mientras corre si la base cambió, y al cerrarlo con `detener_demo.bat` si la base cambió. Las copias quedan en `%LOCALAPPDATA%\Dexservatorio\respaldos` y, si se configura, también en un NAS. Cómo configurarlo y cómo restaurar está en [docs/recuperacion.md](docs/recuperacion.md).
 - La interfaz queda en `http://127.0.0.1:8000/`, el video en `/video`, el seguimiento en `/api/seguimiento` y las fichas en `/api/aves`. Por defecto el servidor escucha solo en la dirección local.
 
-## Archivos del paquete
+## Archivos de cada paquete
 - Paquete de Windows: los `.bat` de la raíz, `instalar_requisitos.bat`, `instalar_requisitos_cpu.bat`, `iniciar_demo.bat`, `iniciar_red.bat`, `detener_demo.bat` y `limpiar_demo.bat`.
 - Los scripts para generar los paquetes y las pruebas son del repositorio y no viajan en los paquetes.
 

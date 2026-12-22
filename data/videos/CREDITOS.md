@@ -39,6 +39,14 @@ Es una variante de prueba de `demo_aves_v2.mp4`. No usa material nuevo: tiene lo
 
 Como incluye el clip del cisne, se comparte bajo la misma licencia, CC BY-SA 3.0, con los mismos créditos.
 
+## Versión desfile (demo_aves_desfile.mp4)
+Es el video de demostración que se usa por defecto. No usa material nuevo: los cinco clips del principio se toman cuadro por cuadro de `demo_aves_v2.mp4`, y la escena final usa los mismos seis recortes y el mismo fondo de la tabla de arriba, con el mismo tratamiento que `demo_aves_movimiento.mp4`. Los cambios a ese material:
+- Cada ave llega volando sola, se queda 10 s y se va volando, y al final llegan las seis y se quedan juntas.
+- Como los recortes son fotos fijas, el vuelo es un recorrido en arco con un balanceo leve. El recorte se voltea al cambiar de dirección.
+- Las aves de tierra tienen sombra y las del agua, reflejo.
+
+Como incluye el clip del cisne, se comparte bajo la misma licencia, CC BY-SA 3.0, con los mismos créditos.
+
 ## Licencias
 - CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/ . Exige dar el crédito, indicar los cambios y compartir el material adaptado con la misma licencia (o una posterior compatible). La GFDL, la otra opción del clip del cisne, no se usa.
 - Creative Commons Attribution de YouTube: https://creativecommons.org/licenses/by/3.0/ . Exige dar el crédito.
