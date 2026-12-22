@@ -114,6 +114,12 @@ h2 .species-code {
   font-weight: 700;
 }
 
+.field-data {
+  color: #d8e6ed;
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
 .field-count {
   color: #d8e6ed;
   font-weight: 400;

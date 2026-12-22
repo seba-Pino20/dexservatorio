@@ -1,14 +1,16 @@
 // logica pura del formulario de las fichas, sin react, el servidor vuelve a validar todo al guardar
+import { FICHA_LABELS } from '../escritura.js'
 
-// los textos editables, en el orden en que salen en la ficha, con su nombre para el personal
+// los textos editables, label es el titulo que ve el visitante y data el nombre
+// del dato, asi el personal sabe donde aparece cada texto, familia no sale en la ficha
 export const FIELDS = [
-  { key: 'nombre_comun', label: 'Nombre común', multiline: false },
-  { key: 'nombre_cientifico', label: 'Nombre científico', multiline: false },
-  { key: 'familia', label: 'Familia', multiline: false },
-  { key: 'estado_conservacion', label: 'Estado de conservación', multiline: false },
-  { key: 'alimentacion', label: 'Alimentación', multiline: false },
-  { key: 'habitat', label: 'Hábitat', multiline: true },
-  { key: 'descripcion', label: 'Descripción', multiline: true },
+  { key: 'nombre_comun', label: 'Título de la ficha', data: 'nombre común', multiline: false },
+  { key: 'nombre_cientifico', label: 'Línea al pie de la ficha', data: 'nombre científico', multiline: false },
+  { key: 'familia', label: 'Familia', data: 'no se muestra en la ficha', multiline: false },
+  { key: 'estado_conservacion', label: FICHA_LABELS.estado, data: 'estado de conservación', multiline: false },
+  { key: 'alimentacion', label: FICHA_LABELS.alimentacion, data: 'alimentación', multiline: false },
+  { key: 'habitat', label: FICHA_LABELS.habitat, data: 'hábitat', multiline: true },
+  { key: 'descripcion', label: FICHA_LABELS.descripcion, data: 'descripción', multiline: true },
 ]
 
 const CONTROL_CHARS = /\p{C}/u

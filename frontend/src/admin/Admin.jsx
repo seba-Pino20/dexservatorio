@@ -135,14 +135,16 @@ function Admin() {
               <h2>
                 {saved.nombre_comun} <span className="species-code">{saved.codigo_clase}</span>
               </h2>
-              {FIELDS.map(({ key, label, multiline }) => {
+              {FIELDS.map(({ key, label, data, multiline }) => {
                 const value = texts[key] ?? ''
                 const limit = limits[key]
                 const Input = multiline ? 'textarea' : 'input'
                 return (
                   <label key={key} className={`field${errors[key] ? ' has-error' : ''}`}>
                     <span className="field-label">
-                      {label}
+                      <span>
+                        {label} <small className="field-data">({data})</small>
+                      </span>
                       <span className="field-count">
                         {value.trim().length}/{limit}
                       </span>
